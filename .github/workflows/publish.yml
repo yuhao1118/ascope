@@ -1,0 +1,47 @@
+name: Publish to npm
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: 'Confirm the package and version (e.g. ascope@0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.repository == 'yuhao1118/ascope' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: ascope-package
+      - name: Verify package identity and publish the tested tarball
+        env:
+          CONFIRM: ${{ inputs.package }}
+        run: |
+          set -- ascope-*.tgz
+          test "$#" -eq 1
+          tar -xOf "$1" package/package.json | node -e '
+            const pkg = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            const actual = pkg.name + "@" + pkg.version;
+            if (pkg.name !== "ascope" || actual !== process.env.CONFIRM) {
+              throw new Error("Expected confirmation for " + actual);
+            }
+          '
+          npm publish "./$1" --access public --provenance

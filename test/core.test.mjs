@@ -1,0 +1,201 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { spawnSync } from "node:child_process";
+import { hubTargets, select, Client } from "../dist/cdp/client.js";
+import { clock } from "../dist/core/result.js";
+import { data } from "../dist/advantagescope/data.js";
+import { skill } from "../dist/commands/skill.js";
+import { save, readLog, readLayout } from "../dist/commands/files.js";
+import { layout } from "../dist/advantagescope/layout.js";
+
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), "ascope-core-"));
+test("filter non-Hub, remote endpoint, ambiguous window and stale ID", () => {
+  const hub = {
+    type: "page",
+    id: "AA",
+    title: "",
+    url: "file:///Applications/AdvantageScope.app/Contents/Resources/app.asar/www/hub.html",
+    webSocketDebuggerUrl: "ws://127.0.0.1:9876/devtools/page/AA",
+  };
+  const all = [
+    hub,
+    { ...hub, url: hub.url.replace("hub", "betaWelcome") },
+    { ...hub, type: "other" },
+    { ...hub, webSocketDebuggerUrl: "ws://localhost:9877/devtools/page/AA" },
+    { ...hub, url: "https://example.com/hub.html" },
+  ];
+  assert.deepEqual(hubTargets(all, 9876), [hub]);
+  assert.throws(() => select([]), { code: "WINDOW" });
+  assert.throws(() => select([hub], "B"), { code: "WINDOW" });
+  assert.throws(() => select([hub, hub]), { code: "WINDOW" });
+  assert.equal(select([hub, { ...hub, id: "B" }], "B").id, "B");
+});
+test("socket close rejects the pending call without replay", async (t) => {
+  const original = global.WebSocket;
+  t.after(() => (global.WebSocket = original));
+  let sends = 0;
+  global.WebSocket = class {
+    static OPEN = 1;
+    readyState = 1;
+    constructor() {
+      queueMicrotask(() => this.onopen());
+    }
+    send() {
+      sends++;
+      this.readyState = 3;
+      this.onclose();
+    }
+  };
+  const c = await Client.connect({ webSocketDebuggerUrl: "local" }, clock(200));
+  await assert.rejects(
+    c.call(() => 0),
+    { code: "DISCONNECTED" },
+  );
+  assert.equal(sends, 1);
+});
+test("timestamp boundaries, empty and nonfinite data and paging", async (t) => {
+  const key = '/quote "\n';
+  const field = {
+    getTimestamps: () => [10, 11, 12, 13, 14, 15],
+    data: { values: [false, 0, [], Infinity, "", NaN] },
+  };
+  const log = {
+    getFieldKeys: () => [key],
+    getField: () => field,
+    getType: () => 2,
+    getTimestampRange: () => [9, 15],
+  };
+  global.window = {
+    log,
+    selection: { getCurrentLiveTime: () => null },
+    getLoadingFields: () => new Set(),
+  };
+  t.after(() => delete global.window);
+  const get = (at) => data({ command: "data get", words: [key], opts: { at }, timeout: 30 });
+  assert.equal((await get(0)).error, "NO_SAMPLE");
+  assert.equal((await get(1)).value, false);
+  assert.equal((await get(2.1)).value, 0);
+  assert.deepEqual((await get(3)).value, []);
+  assert.deepEqual((await get(4)).value, { nonFinite: "Infinity" });
+  assert.equal((await get(5)).value, "");
+  const series = await data({
+    command: "data series",
+    words: [key],
+    opts: { from: 1, to: 4, offset: 1, limit: 2 },
+    timeout: 30,
+  });
+  assert.deepEqual(
+    series.items.map((i) => i.value),
+    [0, []],
+  );
+  assert.equal(series.truncated, true);
+  field.data.values[0] = "a".repeat(1024 * 1024);
+  assert.equal((await get(1)).error, "TOO_LARGE");
+});
+test("empty field request restores temporary tab and reports unready", async (t) => {
+  const field = { getTimestamps: () => [] };
+  const tabList = [{ controller: { UUID: "a" } }];
+  const tabs = {
+    tabList,
+    getActiveFields: () => new Set(),
+    activeSatellites: [],
+    getSelectedTab: () => tabList.length - 1,
+    setSelected() {},
+    close: (i) => tabList.splice(i, 1),
+    addTab() {
+      tabList.push({ controller: { UUID: "b", restoreState() {}, saveState: () => ["k"] } });
+    },
+  };
+  global.window = {
+    tabs,
+    log: {
+      getFieldKeys: () => ["k"],
+      getField: () => field,
+      getTimestampRange: () => [0, 1],
+      getType: () => 2,
+    },
+    selection: { getCurrentLiveTime: () => null },
+  };
+  t.after(() => delete global.window);
+  const result = await data({ command: "data get", words: ["k"], opts: { at: 1 }, timeout: 5 });
+  assert.equal(result.error, "DATA_NOT_READY");
+  assert.equal(tabList.length, 1);
+});
+test("layout rejects incompatible window set before applying", (t) => {
+  global.window = {
+    tabs: { saveState: () => ({}), activeSatellites: [] },
+    sidebar: { saveState: () => ({}) },
+    appVersion: "x",
+  };
+  t.after(() => delete global.window);
+  for (const input of [
+    { version: "x", hubs: [{}, {}], satellites: [] },
+    { version: "x", hubs: [{}], satellites: [{}] },
+    { version: "old" },
+  ]) {
+    assert.equal(layout({ command: "layout load", layout: input }).error, "INVALID_LAYOUT");
+  }
+});
+test("skill is idempotent, avoids collisions and symlinks", () => {
+  const install = (project) => skill("skill install", { project });
+  const dest = install(temp);
+  assert.ok(install(temp).unchanged);
+  fs.writeFileSync(path.join(dest.path, "SKILL.md"), "user");
+  assert.throws(() => install(temp), { code: "CONFLICT" });
+  const nested = path.join(temp, "second");
+  fs.mkdirSync(nested);
+  fs.symlinkSync(dest.path, path.join(nested, ".agents"));
+  assert.throws(() => install(nested), { code: "CONFLICT" });
+});
+test("file header, layout parse and write protection", () => {
+  const file = path.join(temp, "sample.wpilog");
+  fs.writeFileSync(file, "broken");
+  assert.throws(() => readLog(file), { code: "INVALID_LOG" });
+  assert.throws(() => readLayout(file), { code: "INVALID_LAYOUT" });
+  const target = path.join(temp, "layout.json");
+  save(target, "{}", false);
+  assert.throws(() => save(target, "x", false), { code: "EEXIST" });
+  const symlink = path.join(temp, "symlink.json");
+  fs.symlinkSync(target, symlink);
+  assert.throws(() => save(symlink, "x", true), { code: "FILE_ERROR" });
+  assert.equal(fs.readFileSync(target, "utf8"), "{}");
+});
+test("structured failures, ownership collision and help without application", () => {
+  const env = { ...process.env, HOME: temp };
+  function run(code, ...args) {
+    const p = spawnSync(process.execPath, ["dist/cli.js", "--json", ...args], { env, encoding: "utf8" });
+    assert.equal(p.status, code, p.stdout);
+    assert.equal(p.stderr, "");
+    return JSON.parse(p.stdout);
+  }
+  assert.equal(run(2, "time", "seek", "bad").error.code, "USAGE");
+  assert.equal(run(3, "doctor", "--app", temp).error.code, "APP_PATH");
+  assert.equal(run(3, "snapshot").error.code, "CONNECTION");
+  assert.match(run(0, "data", "--help").data, /series/);
+  const base = path.join(temp, "Library/Application Support/ascope");
+  const dir = path.join(base, "sessions/default");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, "owner.json"),
+    JSON.stringify({ pid: process.pid, identity: "stale" }),
+  );
+  assert.equal(run(3, "app", "stop").error.code, "CONNECTION");
+  fs.writeFileSync(path.join(base, "session-default.lock"), String(process.pid));
+  assert.equal(run(5, "snapshot").error.code, "BUSY");
+});
+
+test("a disconnected Hub cannot return old data as a new sample", async (t) => {
+  global.window = { log: { getFieldKeys: () => ["k"] } };
+  global.document = { title: "127.0.0.1 (Searching) — AdvantageScope" };
+  t.after(() => {
+    delete global.window;
+    delete global.document;
+  });
+  assert.equal(
+    (await data({ command: "data get", words: ["k"], opts: {}, timeout: 50 })).error,
+    "SOURCE_NOT_READY",
+  );
+});

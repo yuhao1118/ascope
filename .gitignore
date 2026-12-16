@@ -1,0 +1,17 @@
+# Dependencies and generated output
+/node_modules/
+/dist/
+/artifacts/
+/coverage/
+*.tgz
+*.tsbuildinfo
+
+# Local environment and diagnostics
+.DS_Store
+.env
+.env.*
+!.env.example
+.npmrc
+npm-debug.log*
+*.wpilog
+*.wpilogxz
