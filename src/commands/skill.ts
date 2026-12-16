@@ -29,7 +29,8 @@ export function skill(command: string, opts: Options) {
         throw new Failure("CONFLICT", "An existing skill differs. Review " + dir, 7);
       return { path: dir, installed: false, unchanged: true };
     }
-    if (!info && part) fs.mkdirSync(dir);
+    // Node 24 的 cpSync 会拒绝已存在的目标目录，只预建父目录。
+    if (!info && part && part !== "ascope") fs.mkdirSync(dir);
     if (!info && !part) throw new Failure("FILE_ERROR", "Choose an existing project directory", 7);
   }
   fs.cpSync(bundled, dir, { recursive: true, force: false, errorOnExist: true });
