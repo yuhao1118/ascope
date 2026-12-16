@@ -77,6 +77,14 @@ test("identify the same process across calls with spaces in profile path", async
   await once(child, "spawn");
   const current = identity(child.pid);
   assert.ok(current.includes(profile));
+  if (process.platform === "darwin") {
+    const locale = process.env.LC_ALL;
+    t.after(() => {
+      if (locale === undefined) delete process.env.LC_ALL;
+      else process.env.LC_ALL = locale;
+    });
+    process.env.LC_ALL = "C";
+  }
   assert.equal(identity(child.pid), current);
   const exe = "C:\\Program Files\\AdvantageScope\\AdvantageScope.exe";
   const line =

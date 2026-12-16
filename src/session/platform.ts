@@ -132,6 +132,8 @@ export function identity(pid: number): string {
       return fields[19] + " " + args;
     }
     return execFileSync("/bin/ps", ["-ww", "-p", String(pid), "-o", "lstart=,command="], {
+      // ps 在 C locale 下会转义中文路径，导致会话身份在不同终端间不一致。
+      env: { ...process.env, LC_ALL: "en_US.UTF-8" },
       encoding: "utf8",
     }).trim();
   } catch {
