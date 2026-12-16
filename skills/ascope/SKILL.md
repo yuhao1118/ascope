@@ -2,12 +2,12 @@
 name: ascope
 description: 用 ascope CLI 操作 AdvantageScope 桌面应用。适用于查看 wpilog、观察本机 NT4 仿真、定位事件、控制播放、配置图表和 2D/3D 场地、保存布局及截图。仅需离线批量统计时优先沿用项目的日志分析工具。
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # 用 ascope 操作 AdvantageScope
 
-先确认 `ascope --version` 和 `ascope doctor --json`。项目本地安装可用 `node_modules/.bin/ascope`。如果用户使用 npm 版且项目发布者已确认包名和版本，可将每条命令中的 `ascope` 换成 `npx ascope@0.1.0`。安装 skill 不会全局安装 CLI。命令缺失时检查项目依赖与 PATH，避免下载同名未知包。适用于 Windows、Linux 和 macOS。需要 Node >=22.15 和完整的 AdvantageScope 27.0.0-alpha-6 桌面应用。版本不匹配时查已装 CLI 的 `--help`，提示从同一包重新安装配套 skill。
+先确认 `ascope --version` 和 `ascope doctor --json`。项目本地安装可用 `node_modules/.bin/ascope`。使用 npm 版时，可将每条命令中的 `ascope` 换成 `npx ascope@0.1.1`。安装 skill 不会全局安装 CLI。命令缺失时检查项目依赖与 PATH，避免下载同名未知包。适用于 Windows、Linux 和 macOS。需要 Node >=22.15 和完整的 AdvantageScope 27.0.0-alpha-6 桌面应用。版本不匹配时查已装 CLI 的 `--help`，提示从同一包重新安装配套 skill。
 
 ## 选择目标
 

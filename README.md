@@ -10,29 +10,29 @@ ascope 支持 Windows、Linux 和 macOS，随 CLI 提供 Agent Skill。
 
 ### 通过 npm 使用
 
-以下命令适用于项目维护者已在 npm 发布并确认归属的 `ascope@0.1.0`。首次公开发布前请用下方本地包。
+安装好 Node.js 和 AdvantageScope 桌面应用后，可以直接用 `npx` 运行 [ascope](https://www.npmjs.com/package/ascope)。首次运行需要连接 npm。
 
 ```sh
-npx ascope@0.1.0 --version
-npx ascope@0.1.0 doctor --json
-npx ascope@0.1.0 skill install --user
+npx ascope@latest --version
+npx ascope@latest doctor --json
+npx ascope@latest skill install --user
 ```
 
-只想在当前机器人项目安装 skill 时，在项目根目录执行 `npx ascope@0.1.0 skill install --project .`。无需克隆源码或下载 GitHub Release。npx 临时运行 CLI，skill 会保留在安装目录。后续示例里的 `ascope` 可替换为 `npx ascope@0.1.0`。首次调用需能访问 npm，AdvantageScope 桌面应用仍需单独安装。
+如果只想给当前项目安装 Skill，在项目根目录运行 `npx ascope@latest skill install --project .`。安装后，Skill 会保留在所选目录中。后续示例里的 `ascope` 可以替换为 `npx ascope@latest`。
 
-经常使用时可运行 `npm install -g ascope@0.1.0`，或在项目中使用 `npm install -D ascope@0.1.0` 固定团队版本。确认新版本后可用 `npx ascope@latest --version` 检查最新版。
+经常使用时可运行 `npm install -g ascope` 全局安装。团队项目可用 `npm install -D --save-exact ascope@0.1.1` 固定版本，再用 `npx ascope` 运行项目内的 CLI。
 
 ### 本地或离线安装
 
 可从 [CI](https://github.com/yuhao1118/ascope/actions/workflows/ci.yml) 的成功运行中下载 `ascope-package`，解压后从安装包所在目录运行。
 
 ```sh
-npm install -g ./ascope-0.1.0.tgz
+npm install -g ./ascope-0.1.1.tgz
 ascope --version
 ascope doctor --json
 ```
 
-如需直接试用本地包，执行 `npx --offline --yes --package="$PWD/ascope-0.1.0.tgz" ascope --version`。只装到当前项目可执行 `npm install -D ./ascope-0.1.0.tgz`，后续将 `ascope` 换成 `./node_modules/.bin/ascope`。安装 CLI 不会自动修改 agent 配置。按需选择一种 skill 安装范围。
+如需直接试用本地包，执行 `npx --offline --yes --package="$PWD/ascope-0.1.1.tgz" ascope --version`。只装到当前项目可执行 `npm install -D ./ascope-0.1.1.tgz`，后续将 `ascope` 换成 `./node_modules/.bin/ascope`。安装 CLI 不会自动修改 agent 配置。按需选择一种 skill 安装范围。
 
 | 目的 | 命令 |
 | --- | --- |
