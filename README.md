@@ -2,15 +2,15 @@
 
 [![CI](https://github.com/yuhao1118/ascope/actions/workflows/ci.yml/badge.svg)](https://github.com/yuhao1118/ascope/actions/workflows/ci.yml)
 
-从终端或编程 agent 操作 AdvantageScope 桌面应用。能打开 wpilog、观察回环 NT4、读时间序列、配置图表和场地、保存布局并截图。应用在命令之间保持运行，CLI 用本机 Chrome DevTools Protocol 短连接操作同一个 Hub。
+ascope 让你和编程助手都能从命令行操作 AdvantageScope。你可以打开 WPILOG 日志、观察本机 NT4 数据、查询时间序列、配置图表和场地视图，再保存布局或截图。
 
-适用于 **Windows、Linux 和 macOS**。需要 **Node.js ≥22.15** 和完整的 AdvantageScope 桌面应用。当前适配 **AdvantageScope WPILib 27.0.0-alpha-6**，其他应用版本仅提供发现、诊断与兼容性摘要。CLI 零运行时 npm 依赖，包内含标准 Agent Skill。该项目为独立工具。
+ascope 支持 Windows、Linux 和 macOS，随 CLI 提供 Agent Skill。
 
 ## 安装
 
 ### 通过 npm 使用
 
-以下命令适用于项目维护者已在 npm 发布并确认归属的 `ascope@0.1.0`。首次公开发布前请用下方本地包。Node 版本管理器用户先切换到符合要求的版本，例如 `fnm use 22`。
+以下命令适用于项目维护者已在 npm 发布并确认归属的 `ascope@0.1.0`。首次公开发布前请用下方本地包。
 
 ```sh
 npx ascope@0.1.0 --version
@@ -90,7 +90,7 @@ ascope app stop
 
 ### 窗口与隔离
 
-默认会话为 default，所有相关命令用相同的 `--session NAME` 可隔离任务。会话保存在上表列出的用户目录中。应用首选项、布局和临时目录独立于常用实例。运行中 CLI 仅连接本机端口，本机其他进程也可能访问调试接口，使用完毕可执行 `app stop`。
+应用在命令之间保持运行，CLI 通过本机 Chrome DevTools Protocol 连接同一个 Hub。默认会话为 default，所有相关命令用相同的 `--session NAME` 可隔离任务。会话保存在上表列出的用户目录中。应用首选项、布局和临时目录独立于常用实例。运行中 CLI 仅连接本机端口，本机其他进程也可能访问调试接口，使用完毕可执行 `app stop`。
 
 已用本机调试端口启动的应用可传 `--port N`，和 `--session` 互斥。外接模式不会启动或结束应用、改偏好文件或自动建表，显式的视图和数据源命令仍会改变窗口。多 Hub 用 `window list` 取 ID，再传 `--window ID`。手动未启用调试的实例无法接入。
 
@@ -123,10 +123,15 @@ node dist/cli.js --help
 npm pack
 ```
 
-`npm run test:desktop` 另需可用的图形桌面、`ASCOPE_APP` 和 `ASCOPE_LOG`。桌面套件使用已知 452 字段样例 `akit_26-12-02_00-49-41.wpilog` 的时间和键作为断言，文件不随包分发。可选 `ASCOPE_BIN` 指定包内的 `dist/cli.js`。测试使用临时用户目录 并保留截图和布局用于检查。
+`npm run test:desktop` 另需可用的图形桌面、`ASCOPE_APP` 和 `ASCOPE_LOG`。桌面套件使用已知 452 字段样例 `akit_26-12-02_00-49-41.wpilog` 的时间和键作为断言，文件不随包分发。可选 `ASCOPE_BIN` 指定包内的 `dist/cli.js`。测试使用临时用户目录，并保留截图和布局用于检查。
 
-实现分为命令入口、session、cdp、advantagescope 适配层、core 及文件与 skill 命令。页面函数只接收按值传递的参数，依赖上游内部接口。版本迁移需先核对这些接口，再用实际安装的桌面程序回归。
+ascope 是独立工具，没有运行时 npm 依赖。实现分为命令入口、session、cdp、advantagescope 适配层、core 及文件与 skill 命令。页面函数只接收按值传递的参数，依赖上游内部接口。版本迁移需先核对这些接口，再用实际安装的桌面程序回归。
 
 ## 许可证
 
 ascope 的代码和 Skill 使用 [MIT 许可证](https://github.com/yuhao1118/ascope/blob/main/LICENSE)。AdvantageScope 和用户提供的资源各自遵循原有许可。
+
+## 运行环境与兼容性
+
+- **Node.js** 需要 22.15 或更高版本。使用 fnm 时可运行 `fnm use 22` 切换版本。
+- **AdvantageScope** 当前适配 WPILib 27.0.0-alpha-6。其他版本仅提供应用发现、诊断和兼容性摘要。运行 `ascope doctor` 可检查本机安装。
