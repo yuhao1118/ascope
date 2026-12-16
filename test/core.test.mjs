@@ -9,6 +9,7 @@ import { clock } from "../dist/core/result.js";
 import { data } from "../dist/advantagescope/data.js";
 import { skill } from "../dist/commands/skill.js";
 import { save, readLog, readLayout } from "../dist/commands/files.js";
+import { stateRoot } from "../dist/session/platform.js";
 import { layout } from "../dist/advantagescope/layout.js";
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "ascope-core-"));
@@ -147,7 +148,7 @@ test("skill is idempotent, avoids collisions and symlinks", () => {
   assert.throws(() => install(temp), { code: "CONFLICT" });
   const nested = path.join(temp, "second");
   fs.mkdirSync(nested);
-  fs.symlinkSync(dest.path, path.join(nested, ".agents"));
+  fs.symlinkSync(dest.path, path.join(nested, ".agents"), "junction");
   assert.throws(() => install(nested), { code: "CONFLICT" });
 });
 test("file header, layout parse and write protection", () => {
@@ -159,12 +160,13 @@ test("file header, layout parse and write protection", () => {
   save(target, "{}", false);
   assert.throws(() => save(target, "x", false), { code: "EEXIST" });
   const symlink = path.join(temp, "symlink.json");
-  fs.symlinkSync(target, symlink);
+  if (process.platform === "win32") fs.linkSync(target, symlink);
+  else fs.symlinkSync(target, symlink);
   assert.throws(() => save(symlink, "x", true), { code: "FILE_ERROR" });
   assert.equal(fs.readFileSync(target, "utf8"), "{}");
 });
 test("structured failures, ownership collision and help without application", () => {
-  const env = { ...process.env, HOME: temp };
+  const env = { ...process.env, HOME: temp, USERPROFILE: temp, LOCALAPPDATA: temp, XDG_STATE_HOME: temp };
   function run(code, ...args) {
     const p = spawnSync(process.execPath, ["dist/cli.js", "--json", ...args], { env, encoding: "utf8" });
     assert.equal(p.status, code, p.stdout);
@@ -175,7 +177,7 @@ test("structured failures, ownership collision and help without application", ()
   assert.equal(run(3, "doctor", "--app", temp).error.code, "APP_PATH");
   assert.equal(run(3, "snapshot").error.code, "CONNECTION");
   assert.match(run(0, "data", "--help").data, /series/);
-  const base = path.join(temp, "Library/Application Support/ascope");
+  const base = stateRoot(temp, env);
   const dir = path.join(base, "sessions/default");
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(

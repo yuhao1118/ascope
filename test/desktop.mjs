@@ -9,9 +9,9 @@ import { setTimeout as wait } from "node:timers/promises";
 const log = process.env.ASCOPE_LOG;
 const exe = process.env.ASCOPE_BIN ?? path.resolve("dist/cli.js");
 const home = fs.mkdtempSync(path.join(os.tmpdir(), "ascope-test-"));
-const env = { ...process.env, HOME: home };
+const env = { ...process.env, HOME: home, USERPROFILE: home, LOCALAPPDATA: home, XDG_STATE_HOME: home };
 function call(...args) {
-  const p = spawnSync(exe, ["--json", ...args], { env, encoding: "utf8", timeout: 25000 });
+  const p = spawnSync(process.execPath, [exe, "--json", ...args], { env, encoding: "utf8", timeout: 25000 });
   assert.equal(p.stderr, "", p.stderr || String(p.error));
   const result = JSON.parse(p.stdout);
   assert.equal(result.schemaVersion, 1);
@@ -44,7 +44,7 @@ test("fresh managed desktop, log values, time, tabs, field and layout", async (t
   fails("USAGE", "app", "stop", "--port", port);
   fails("WINDOW", "snapshot", "--window", "stale");
   assert.equal(ok("snapshot", "--window", app.windows[0].id).window, app.windows[0].id);
-  const copy = path.join(home, '中文 "test".wpilog');
+  const copy = path.join(home, process.platform === "win32" ? "中文 test.wpilog" : '中文 "test".wpilog');
   fs.copyFileSync(log, copy);
   assert.equal(ok("source", "open", copy).fields, 452);
   ok("time", "seek", "10");

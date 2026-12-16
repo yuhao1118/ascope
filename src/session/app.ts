@@ -1,45 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
-import os from "node:os";
-import { execFileSync, spawn } from "node:child_process";
+import { discover, identity, launchArgs, matchesLaunch, stateRoot } from "./platform.js";
+import { spawn } from "node:child_process";
 import { setTimeout as wait } from "node:timers/promises";
 import { query, hubTargets, Client, connection, type Target } from "../cdp/client.js";
 import { Failure, type Options, type Remaining } from "../core/result.js";
 import { probe, version } from "../advantagescope/hub.js";
 
-const root = path.join(os.homedir(), "Library/Application Support/ascope");
-function list(parent: string) {
-  return fs.existsSync(parent) ? fs.readdirSync(parent).map((f) => path.join(parent, f)) : [];
-}
-export function discover(input?: string) {
-  const wpilib = list(path.join(os.homedir(), "wpilib")).map((dir) => path.join(dir, "advantagescope"));
-  const dirs = ["/Applications", path.join(os.homedir(), "Applications"), ...wpilib];
-  const candidates = input
-    ? [path.resolve(input)]
-    : dirs.flatMap(list).filter((d) => /\/AdvantageScope[^/]*\.app$/.test(d));
-  const apps = new Set<string>();
-  for (const app of candidates) {
-    const exe = app.endsWith(".app") ? path.join(app, "Contents/MacOS/AdvantageScope") : app;
-    if (!/^AdvantageScope( \(WPILib\))?$/.test(path.basename(exe))) continue;
-    try {
-      fs.accessSync(exe, fs.constants.X_OK);
-      if (fs.statSync(exe).isFile() && fs.statSync(path.join(exe, "../../Resources/app.asar")).isFile())
-        apps.add(fs.realpathSync(exe));
-    } catch {
-      continue;
-    }
-  }
-  if (apps.size !== 1)
-    throw new Failure(
-      "APP_PATH",
-      apps.size
-        ? "Multiple installations: " + [...apps].join(", ")
-        : "No complete installation found. Checked " + (candidates.join(", ") || dirs.join(", ")),
-      3,
-      "Use --app /path/to/AdvantageScope.app or ASCOPE_APP. If incomplete, extract the WPILib archive to a separate folder.",
-    );
-  return [...apps][0];
-}
+const root = stateRoot();
 
 export function lock(name: string) {
   fs.mkdirSync(root, { recursive: true, mode: 0o700 });
@@ -69,28 +37,12 @@ type Owner = {
   browser: string;
   assets?: string;
 };
-function identity(pid: number) {
-  if (!Number.isSafeInteger(pid) || pid < 2) return "";
-  try {
-    return execFileSync("/bin/ps", ["-ww", "-p", String(pid), "-o", "lstart=,command="], {
-      encoding: "utf8",
-    }).trim();
-  } catch {
-    return "";
-  }
-}
-function matches(owner: Owner, profile: string) {
-  const current = identity(owner.pid);
+function matches(owner: Owner, profile: string, current = identity(owner.pid)) {
   return (
-    current &&
+    !!current &&
     current === owner.identity &&
     profile === owner.profile &&
-    current.includes(
-      owner.exe +
-        " --user-data-dir=" +
-        profile +
-        " --remote-debugging-address=127.0.0.1 --remote-debugging-port=0",
-    )
+    matchesLaunch(current, owner.exe, profile)
   );
 }
 export async function windows(port: number, left: Remaining) {
@@ -111,13 +63,14 @@ export async function session(command: string, opts: Options, left: Remaining) {
   let reused = false;
   if (!attached && fs.existsSync(file)) {
     const record = JSON.parse(fs.readFileSync(file, "utf8")) as Owner;
-    if (!identity(record.pid)) {
+    const current = identity(record.pid);
+    if (!current) {
       if (command === "doctor" || command === "app status" || command === "app stop" || start)
         fs.unlinkSync(file);
       else connection("Managed process is no longer running");
     } else {
       if (
-        !matches(record, profile) ||
+        !matches(record, profile, current) ||
         !Number.isInteger(record.port) ||
         record.port < 1 ||
         record.port > 65535
@@ -171,15 +124,11 @@ export async function session(command: string, opts: Options, left: Remaining) {
       });
     if (fs.existsSync(portFile)) fs.unlinkSync(portFile);
     left();
-    const child = spawn(
-      exe,
-      [
-        "--user-data-dir=" + profile,
-        "--remote-debugging-address=127.0.0.1",
-        "--remote-debugging-port=0",
-      ],
-      { env: { ...process.env, TMPDIR: scratch + "/" }, stdio: "ignore", detached: true },
-    );
+    const child = spawn(exe, launchArgs(profile), {
+      env: { ...process.env, TMPDIR: scratch + path.sep, TEMP: scratch, TMP: scratch },
+      stdio: "ignore",
+      detached: true,
+    });
     await new Promise<void>((resolve, reject) => {
       child.once("spawn", resolve);
       child.once("error", reject);
@@ -221,7 +170,7 @@ export async function session(command: string, opts: Options, left: Remaining) {
         browser,
         assets: assets ?? settings.userAssetsFolder ?? undefined,
       };
-      if (!matches(owner, profile)) connection("Cannot verify launched process");
+      if (!matches(owner, profile, owner.identity)) connection("Cannot verify launched process");
       fs.writeFileSync(file + ".new", JSON.stringify(owner), { mode: 0o600 });
       fs.renameSync(file + ".new", file);
     } catch (err) {

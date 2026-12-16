@@ -34,7 +34,7 @@ export function hubTargets(list: Target[], port: number) {
   return list.filter((p) => {
     if (
       p.type !== "page" ||
-      !/^file:\/\/\/.*\/AdvantageScope[^/]*\.app\/Contents\/Resources\/app\.asar\/www\/hub\.html$/i.test(
+      !/^file:\/\/\/(?:[^/?#]+\/)+resources\/app\.asar\/www\/hub\.html$/i.test(
         p.url,
       )
     )

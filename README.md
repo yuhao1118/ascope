@@ -4,7 +4,7 @@
 
 从终端或编程 agent 操作 AdvantageScope 桌面应用。能打开 wpilog、观察回环 NT4、读时间序列、配置图表和场地、保存布局并截图。应用在命令之间保持运行，CLI 用本机 Chrome DevTools Protocol 短连接操作同一个 Hub。
 
-首版支持 **macOS arm64、Node.js ≥22.15、AdvantageScope WPILib 27.0.0-alpha-6**。其他版本仅提供发现、诊断与兼容性摘要。CLI 零运行时 npm 依赖，包内含标准 Agent Skill。该项目为独立工具。
+适用于 **Windows、Linux 和 macOS**。需要 **Node.js ≥22.15** 和完整的 AdvantageScope 桌面应用。当前适配 **AdvantageScope WPILib 27.0.0-alpha-6**，其他应用版本仅提供发现、诊断与兼容性摘要。CLI 零运行时 npm 依赖，包内含标准 Agent Skill。该项目为独立工具。
 
 ## 安装
 
@@ -45,16 +45,17 @@ ascope doctor --json
 
 ## 找到应用
 
-`doctor` 依次参考显式 `--app`、`ASCOPE_APP`、系统及用户 Applications 和 `~/wpilib/*/advantagescope/`。同一层发现多个可用安装时显式指定路径。如果 WPILib 的 .app 没有可执行文件，且旁边有官方 arm64 压缩包，可以解到独立目录。请按实际版本替换路径。
+先运行 `ascope doctor`。CLI 优先使用 `--app`，其次读取 `ASCOPE_APP`，两者都未指定时搜索常见安装位置和 WPILib 年份目录。发现多个可用版本时，用 `--app` 选择其中一个。路径示例需要按实际安装位置替换。
 
-```sh
-APP_DIR="$(mktemp -d)"
-tar -xzf "$HOME/wpilib/2027_alpha7/advantagescope/advantagescope-wpilib-mac-arm64.tar.gz" -C "$APP_DIR"
-export ASCOPE_APP="$APP_DIR/AdvantageScope (WPILib).app"
-codesign -v --deep --strict "$ASCOPE_APP" && ascope doctor
-```
+| 系统 | `ascope app start` 指定应用 | 默认会话目录 |
+| --- | --- | --- |
+| Windows | `ascope app start --app "C:\Users\Public\wpilib\2027\advantagescope\AdvantageScope (WPILib).exe"` | `%LOCALAPPDATA%\ascope\sessions` |
+| Linux | `ascope app start --app ~/wpilib/2027/advantagescope/advantagescope-wpilib` | `$XDG_STATE_HOME/ascope/sessions`，默认 `~/.local/state/ascope/sessions` |
+| macOS | `ascope app start --app "/Applications/AdvantageScope (WPILib).app"` | `~/Library/Application Support/ascope/sessions` |
 
-临时目录可能被系统清理。长期使用时选独立、稳定的解压位置。应用、模型、日志均需自行提供。无需打开 DevTools 面板。上游首次欢迎页可能同时出现，CLI 只定位 Hub。
+Windows 也可指定 `AdvantageScope.exe`，Linux 可指定 `advantagescope`，macOS 也可指定应用包内的可执行文件。使用压缩包时先完整解压，保留配套的 `resources/app.asar`。Linux 的 AppImage 需先解包，再指定内部可执行文件。托管会话在 Windows 使用系统自带的 PowerShell 和 CIM，在 Linux 读取 `/proc`，在 macOS 使用 `ps` 核对进程身份。
+
+应用、模型和日志需自行提供。无需打开 DevTools 面板。上游首次欢迎页可能同时出现，CLI 只定位 Hub。
 
 ## 从事件到截图
 
@@ -89,7 +90,7 @@ ascope app stop
 
 ### 窗口与隔离
 
-默认会话为 default，所有相关命令用相同的 `--session NAME` 可隔离任务。会话位于 `~/Library/Application Support/ascope/sessions/`。应用首选项、布局和临时目录独立于常用实例。运行中 CLI 仅连接本机端口，本机其他进程也可能访问调试接口，使用完毕可执行 `app stop`。
+默认会话为 default，所有相关命令用相同的 `--session NAME` 可隔离任务。会话保存在上表列出的用户目录中。应用首选项、布局和临时目录独立于常用实例。运行中 CLI 仅连接本机端口，本机其他进程也可能访问调试接口，使用完毕可执行 `app stop`。
 
 已用本机调试端口启动的应用可传 `--port N`，和 `--session` 互斥。外接模式不会启动或结束应用、改偏好文件或自动建表，显式的视图和数据源命令仍会改变窗口。多 Hub 用 `window list` 取 ID，再传 `--window ID`。手动未启用调试的实例无法接入。
 
@@ -112,16 +113,20 @@ ascope app stop
 
 ## 开发与验收
 
-CI 在 macOS 和 Linux 构建并测试 CLI，离线安装打包产物，再比对安装后的 skill。桌面验收需要本机应用和日志。发布步骤见[发布指南](https://github.com/yuhao1118/ascope/blob/main/PUBLISHING.md)。
+CI 在 Windows、Linux 和 macOS 构建并测试 CLI，离线安装打包产物，再比对安装后的 skill。桌面验收需要本机应用和日志。发布步骤见[发布指南](https://github.com/yuhao1118/ascope/blob/main/PUBLISHING.md)。
 
 ```sh
 npm ci
 npm run build
 npm test
-./dist/cli.js --help
+node dist/cli.js --help
 npm pack
 ```
 
-`npm run test:desktop` 另需 macOS 桌面、`ASCOPE_APP` 和 `ASCOPE_LOG`。桌面套件使用已知 452 字段样例 `akit_26-12-02_00-49-41.wpilog` 的时间和键作为断言，文件不随包分发。可选 `ASCOPE_BIN` 指定打包后安装的 CLI 路径。测试使用临时 HOME 并保留截图和布局用于检查。
+`npm run test:desktop` 另需可用的图形桌面、`ASCOPE_APP` 和 `ASCOPE_LOG`。桌面套件使用已知 452 字段样例 `akit_26-12-02_00-49-41.wpilog` 的时间和键作为断言，文件不随包分发。可选 `ASCOPE_BIN` 指定包内的 `dist/cli.js`。测试使用临时用户目录 并保留截图和布局用于检查。
 
 实现分为命令入口、session、cdp、advantagescope 适配层、core 及文件与 skill 命令。页面函数只接收按值传递的参数，依赖上游内部接口。版本迁移需先核对这些接口，再用实际安装的桌面程序回归。
+
+## 许可证
+
+ascope 的代码和 Skill 使用 [MIT 许可证](https://github.com/yuhao1118/ascope/blob/main/LICENSE)。AdvantageScope 和用户提供的资源各自遵循原有许可。

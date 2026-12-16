@@ -15,12 +15,17 @@ jobs:
     name: ${{ matrix.os }} / Node ${{ matrix.node }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: macos-latest
             node: '22.15.0'
+          - os: windows-latest
+            node: '24.x'
           - os: ubuntu-latest
             node: '24.x'
     steps:
@@ -41,6 +46,7 @@ jobs:
         run: |
           client="$(mktemp -d)"
           npm install --offline --no-audit --no-fund --prefix "$client" "$PWD"/artifacts/*.tgz
+          diff LICENSE "$client/node_modules/ascope/LICENSE"
           bin="$client/node_modules/.bin/ascope"
           test "$("$bin" --version)" = "$(node -p 'require("./package.json").version')"
           "$bin" skill install --project "$client"

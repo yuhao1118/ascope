@@ -91,7 +91,7 @@ export async function hub({ command, words, opts, timeout }: Request) {
       if (w.log === before) return false;
       return sim
         ? current.state === "connected"
-        : current.state === "indexed" && current.title === arg.split("/").at(-1);
+        : current.state === "indexed" && current.title === arg.split(w.platform === "win32" ? "\\" : "/").at(-1);
     });
     if (!ready)
       return {

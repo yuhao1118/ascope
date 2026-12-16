@@ -7,9 +7,11 @@ metadata:
 
 # 用 ascope 操作 AdvantageScope
 
-先确认 `ascope --version` 和 `ascope doctor --json`。项目本地安装可用 `node_modules/.bin/ascope`。如果用户使用 npm 版且项目发布者已确认包名和版本，可将每条命令中的 `ascope` 换成 `npx ascope@0.1.0`。安装 skill 不会全局安装 CLI。命令缺失时检查项目依赖与 PATH，避免下载同名未知包。需要 Node >=22.15 和完整的 macOS AdvantageScope 27.0.0-alpha-6。版本不匹配时查已装 CLI 的 `--help`，提示从同一包重新安装配套 skill。
+先确认 `ascope --version` 和 `ascope doctor --json`。项目本地安装可用 `node_modules/.bin/ascope`。如果用户使用 npm 版且项目发布者已确认包名和版本，可将每条命令中的 `ascope` 换成 `npx ascope@0.1.0`。安装 skill 不会全局安装 CLI。命令缺失时检查项目依赖与 PATH，避免下载同名未知包。适用于 Windows、Linux 和 macOS。需要 Node >=22.15 和完整的 AdvantageScope 27.0.0-alpha-6 桌面应用。版本不匹配时查已装 CLI 的 `--help`，提示从同一包重新安装配套 skill。
 
 ## 选择目标
+
+发现失败或版本冲突时，先用 `doctor --app <路径>` 确认，再用同一路径启动，也可设置 `ASCOPE_APP`。Windows 指向 .exe，Linux 指向解包后的 advantagescope 或 advantagescope-wpilib，macOS 指向 .app。路径含空格时加引号。
 
 - 默认先看 `ascope app status --json`。没有托管实例时用 `ascope app start`。若需要专用模型，在启动前选好 `--assets <父目录>`。隔离任务可在每条命令带同一 `--session NAME`。
 - 用户指定已开启调试的窗口时用 `--port N`，不要关闭或重启它。普通应用无法直接接管。多个 Hub 先 `window list`，后续带 `--window ID`。窗口、标签与绑定的 ID 不通用。
