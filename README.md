@@ -184,7 +184,7 @@ ascope source disconnect
 
 贡献代码前请读[开发入口](https://github.com/yuhao1118/ascope/blob/main/AGENTS.md)，按[文档索引](https://github.com/yuhao1118/ascope/blob/main/docs/README.md)选择任务流程和验收方式。
 
-CI 在 Windows、Linux 和 macOS 构建并测试 CLI，离线安装打包产物，再比对安装后的 skill。桌面验收需要本机应用和日志。发布步骤见[发布指南](https://github.com/yuhao1118/ascope/blob/main/PUBLISHING.md)。
+CI 在 Windows、Linux 和 macOS 构建并测试 CLI，离线安装打包产物，再比对安装后的 skill。桌面验收需要本机应用和日志。发布步骤见[发布指南](https://github.com/yuhao1118/ascope/blob/main/docs/guidance/publishing.md)。
 
 ```sh
 npm ci
