@@ -1,18 +1,34 @@
-export const types = [
-  "documentation",
-  "graph",
-  "field2d",
-  "field3d",
-  "table",
-  "console",
-  "statistics",
-  "video",
-  "joysticks",
-  "swerve",
-  "mechanism",
-  "points",
-  "metadata",
+// 原生 TabType 的数值也保存在布局中，升级应用时核对此表。
+export const Tab = {
+  documentation: 0,
+  graph: 1,
+  field2d: 2,
+  field3d: 3,
+  table: 4,
+  console: 5,
+  statistics: 6,
+  video: 7,
+  joysticks: 8,
+  swerve: 9,
+  mechanism: 10,
+  points: 11,
+  metadata: 12,
+} as const;
+
+export const types = Object.entries(Tab)
+  .sort(([, a], [, b]) => a - b)
+  .map(([name]) => name);
+export const fieldKinds = [
+  "Raw",
+  "Boolean",
+  "Number",
+  "String",
+  "BooleanArray",
+  "NumberArray",
+  "StringArray",
+  "Empty",
 ];
+
 export const displays = [
   "Documentation",
   "Line Graph",
@@ -28,89 +44,17 @@ export const displays = [
   "Points",
   "Metadata",
 ];
+
 export const modes = ["nt4", "nt4-akit", "nt4-systemcore", "phoenix", "rlog", "ftcdashboard"];
+
 export const extensions = ["wpilog", "wpilogxz", "rlog", "hoot", "revlog", "log", "csv", "dslog", "dsevents"];
+
 export const catalog = types.map((type, i) => ({
   type,
   display: displays[i],
-  creatable: i !== 0,
-  singleton: i === 0 || i === 12,
+  creatable: i !== Tab.documentation,
+  singleton: i === Tab.documentation || i === Tab.metadata,
   docs:
     "https://docs.advantagescope.org/" +
     (i ? "tab-reference/" + ["", "line-graph", "2d-field", "3d-field", ...types.slice(4)][i] + "/" : ""),
 }));
-export const extra: Record<string, [string, string, string]> = {
-  capabilities: ["", "tab", "Inspect supported, manual and unavailable actions"],
-  "app info": ["", "topic", "Application version, docs, license and feedback links"],
-  "tab types": ["", "", "List types and singleton rules offline"],
-  "tab next": ["", "", "Select the next tab"],
-  "tab prev": ["", "", "Select the previous tab"],
-  "tab move": ["id", "before after", "Move relative to another tab UUID"],
-  "layout inspect": ["file.json", "", "Inspect native workspace offline"],
-  "view read": [
-    "",
-    "tab at absolute offset limit match source",
-    "Read native view results. Use time seek for cursor views",
-  ],
-  "view set": ["", "tab !set", "Change settings with repeatable --set NAME=VALUE"],
-  "view edit": ["binding", "tab set as", "Change binding options or role"],
-  "view move": ["binding", "tab before after", "Reorder a binding and its children"],
-  "view clear": ["", "tab axis all", "Clear one graph axis or explicitly --all"],
-  "view apply": ["file.json", "tab dry-run", "Validate or merge a view recipe"],
-  "view jump": ["seconds", "tab absolute", "Scroll a table or console"],
-  "view export": ["file.txt", "tab filtered overwrite", "Export console text"],
-  "video open": [
-    "",
-    "tab !interactive",
-    "Request the native local file picker. Check video status after selection",
-  ],
-  "video status": ["", "tab", "Inspect local video and sync"],
-  "video seek": ["seconds", "tab relative", "Seek to media seconds or offset"],
-  "video step": ["frames", "tab", "Step signed frame count"],
-  "video play": ["", "tab", "Play video"],
-  "video pause": ["", "tab", "Pause video"],
-  "video sync": ["mode", "tab", "auto, lock or unlock video sync"],
-  "data describe": ["key", "", "Inspect type, metadata and origin"],
-  "data sample": ["key...", "at absolute", "Sample multiple fields at one time"],
-  "data tree": ["", "prefix offset limit", "Browse field tree"],
-  "data export": [
-    "file",
-    "!format sampling period-ms prefix include-generated overwrite",
-    "Native csv-table, csv-list, wpilog or mcap export",
-  ],
-  "sidebar show": ["", "", "Inspect sidebar"],
-  "sidebar set": ["", "!width", "Set sidebar width in pixels"],
-  "sidebar reveal": ["key", "", "Reveal a field"],
-  "sidebar expand": ["path", "", "Expand tree node"],
-  "sidebar collapse": ["path", "", "Collapse tree node"],
-  "time preview": ["seconds", "absolute clear", "Preview time or --clear"],
-  "time step": ["cycles", "", "Step by signed cycles"],
-  "time idle": ["", "", "Clear selection"],
-  "time unlock": ["", "", "Unlock live follow"],
-  "time loop": ["on|off", "", "Loop visible range"],
-  "time speed": ["speed", "", "Change playback speed"],
-  "time pan": ["seconds", "", "Pan visible range"],
-  "time zoom": ["all|enabled", "", "Fit range"],
-  "time segments": ["", "", "Inspect robot mode intervals"],
-  "source list": ["", "", "List source names and modes"],
-  "source add": ["file...", "", "Append historical logs"],
-  "source connect": [
-    "",
-    "address mode systemcore dry-run",
-    "Observe robot using explicit or configured address. Preview with --dry-run",
-  ],
-  "source reconnect": ["", "dry-run", "Retry the last CLI connection in this Hub"],
-  "source disconnect": ["", "", "Stop a CLI connection if supported"],
-  "prefs list": ["", "", "List permitted preferences"],
-  "prefs get": ["name", "", "Read a preference"],
-  "prefs set": ["name value", "dry-run", "Update managed instance preference"],
-  "assets status": ["", "", "Inspect resource counts and errors"],
-  "assets list": ["", "kind", "List fields, robots and joysticks"],
-  "assets show": ["id", "kind", "Inspect asset metadata"],
-  "window popout": ["", "!tab", "Open selected tab in satellite window"],
-  "window close": ["", "", "Close a managed satellite by --window ID"],
-  "window set": ["", "!set", "Set managed window geometry with --window ID"],
-  "window controls": ["show|hide", "height", "Set controls visibility"],
-  "window sidebar": ["show|hide", "", "Set sidebar visibility"],
-  "window reload": ["", "confirm dry-run", "Preview or reload a managed Hub"],
-};

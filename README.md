@@ -194,7 +194,7 @@ npm pack
 
 `npm run test:desktop` 另需可用的图形桌面、`ASCOPE_APP` 和 `ASCOPE_LOG`。桌面套件使用已知 452 字段样例 `akit_26-12-02_00-49-41.wpilog` 的时间和键作为断言，文件不随包分发。可选 `ASCOPE_BIN` 指定包内的 `dist/cli.js`。测试使用临时用户目录，并保留截图和布局用于检查。
 
-ascope 是独立工具，没有运行时 npm 依赖。实现分为命令入口、session、cdp、advantagescope 适配层、core 及文件与 skill 命令。页面函数使用固定的上游接口，数据参数按值传递。部分操作依赖当前构建的渲染器模块引用。版本迁移需先核对这些接口，再用实际安装的桌面程序回归。
+ascope 没有运行时 npm 依赖。构建时用 esbuild 将页面操作和它们的依赖分别打包，CLI 通过 CDP 按值传递用户参数。源码分层、命令调用路径和版本迁移注意事项见[架构说明](https://github.com/yuhao1118/ascope/blob/main/ARCHITECTURE.md)。提交前运行 `npm run format:check`，需要自动排版时运行 `npm run format`。
 
 ## 许可证
 

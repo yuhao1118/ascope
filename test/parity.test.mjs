@@ -17,6 +17,7 @@ test("twelve creatable types, one fixed page and Metadata singleton", () => {
   for (const { type } of catalog.slice(1)) assert.equal(parse(["tab", "add", type]).words[0], type);
   assert.throws(() => parse(["tab", "add", "documentation"]), { code: "USAGE" });
 });
+
 test("explicit targets, repeatable settings and safe recipes", () => {
   const args = parse(["view", "set", "--set", "filter=a=b", "--set", "highlight=true"]);
   assert.equal(args.settings.filter, "a=b");
@@ -47,11 +48,13 @@ test("explicit targets, repeatable settings and safe recipes", () => {
   ])
     assert.throws(() => parse(text.split(" ")), { code: "USAGE" }, text);
 });
+
 function target(t, extra = {}) {
   global.window = extra;
   t.after(() => delete global.window);
   return extra;
 }
+
 test("robot preview and sim isolation, per-call address and mode do not change preferences", (t) => {
   const seen = [];
   const preferences = { robotAddress: "robot.local", liveMode: "nt4", systemcoreStaticAddress: "usb" };
@@ -89,6 +92,7 @@ test("robot preview and sim isolation, per-call address and mode do not change p
   assert.equal(invoke("source connect", {}).error, "PROTECTED");
   assert.equal(seen.length, 2);
 });
+
 test("offline inspection rejects malformed, orphan and duplicated tabs", () => {
   const fixed = {
     type: 0,
@@ -120,6 +124,7 @@ test("offline inspection rejects malformed, orphan and duplicated tabs", () => {
   ])
     assert.equal(inspect(tabs).error, "INVALID_LAYOUT");
 });
+
 test("hidden secret and external preference writes", async (t) => {
   target(t, { preferences: { theme: "dark", tbaApiKey: "sensitive" } });
   const request = (command, opts = {}) => workspace({ command, words: ["theme", "light"], modes, opts });
@@ -127,6 +132,7 @@ test("hidden secret and external preference writes", async (t) => {
   assert.equal((await request("prefs set", { port: 123 })).error, "PROTECTED");
   assert.equal((await request("prefs set", { "dry-run": true })).old, "dark");
 });
+
 test("batch references, idempotence and rejection before write", (t) => {
   const spec = [
     { key: "reference", parentKey: "ref" },
@@ -174,6 +180,7 @@ test("batch references, idempotence and rejection before write", (t) => {
   assert.equal(apply(recipe).unchanged, true);
   assert.equal(writes, 1);
 });
+
 test("video frame and sync state require loaded media, lock protects independent seek", async (t) => {
   const c = {
     UUID: "v",

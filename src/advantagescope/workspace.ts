@@ -1,16 +1,12 @@
-import type { Request } from "./hub.js";
-export async function workspace({ command, words, opts, modes, timeout }: Request, n: any) {
+import { Tab } from "../core/catalog.js";
+import type { Request } from "./protocol.js";
+import { preferences } from "./preferences.js";
+
+function resources({ command, words, opts }: Request) {
   const w = window as any,
-    p = w.preferences,
-    t = w.tabs,
-    side = w.sidebar;
+    p = w.preferences;
   const arg = words[0],
     invalid = (message: string) => ({ error: "USAGE", message });
-  const wait = async (check: () => boolean) => {
-    const deadline = performance.now() + timeout;
-    while (!check() && performance.now() < deadline) await new Promise((r) => setTimeout(r, 50));
-    return check();
-  };
   if (command === "app info") {
     const links: Record<string, string> = {
       docs: "https://docs.advantagescope.org/",
@@ -55,72 +51,26 @@ export async function workspace({ command, words, opts, modes, timeout }: Reques
       return { error: "ASSET", message: "Choose an exact id and --kind from assets list" };
     return matches[0];
   }
-  if (command.startsWith("prefs ")) {
-    const modes3d = ["cinematic", "standard", "low-power"];
-    const defs: Record<string, any> = {
-      theme: ["system", "light", "dark"],
-      robotAddress: "host",
-      remotePath: "string",
-      liveMode: modes,
-      liveSubscribeMode: ["low-bandwidth", "logging"],
-      liveDiscard: "seconds",
-      rlogPort: "port",
-      coordinateSystem: ["automatic", "wall-alliance", "wall-blue", "center-rotated", "center-red"],
-      field3dModeAc: modes3d,
-      field3dModeBattery: ["", ...modes3d],
-      field3dAntialiasing: "boolean",
-      systemcoreStaticAddress: ["", "usb", "wifi"],
-      timestamps: ["start-zero", "original"],
-      publishFilter: "readonly",
-    };
-    if (command === "prefs list")
-      return {
-        scope: "instance",
-        preferences: Object.fromEntries(Object.keys(defs).map((k) => [k, p[k]])),
-        options: defs,
-        tbaKeyConfigured: !!p.tbaApiKey,
-      };
-    if (!Object.hasOwn(defs, arg)) return invalid("Unknown preference. See prefs list");
-    const old = p[arg],
-      spec = defs[arg];
-    if (command === "prefs get") return { name: arg, value: old, options: spec };
-    if (opts.port || spec === "readonly")
-      return { error: "PROTECTED", message: "Preference is read-only here" };
-    let value: any = words[1];
-    if (Array.isArray(spec)) {
-      if (value === "none" && spec.includes("")) value = "";
-      if (!spec.includes(value)) return invalid("Choose a value from prefs list");
-    } else if (spec === "boolean") {
-      if (!["true", "false"].includes(value)) return invalid("Expected true or false");
-      value = value === "true";
-    } else if (spec === "port" || spec === "seconds") {
-      value = Number(value);
-      if (
-        !Number.isSafeInteger(value) ||
-        (spec === "port" ? value < 1 || value > 65535 : value !== -1 && value < 1)
-      )
-        return invalid("Invalid range");
-    } else if (spec === "host" && !/^[a-z0-9][a-z0-9.-]{0,252}$/i.test(value))
-      return invalid("Invalid hostname");
-    const result = {
-      scope: "all windows of this managed session",
-      name: arg,
-      old,
-      value,
-      unchanged: old === value,
-    };
-    if (opts["dry-run"]) return { ...result, dryRun: true };
-    if (old !== value) {
-      w.sendMainMessage("update-preferences", { [arg]: value });
-      if (!(await wait(() => w.preferences[arg] === value)))
-        return { error: "TIMEOUT", message: "Preference not confirmed. Inspect prefs get before retrying" };
-    }
-    return result;
-  }
+}
+
+export async function workspace(request: Request, n: any) {
+  const { command, words, opts, timeout } = request;
+  const w = window as any,
+    t = w.tabs,
+    side = w.sidebar;
+  const arg = words[0],
+    invalid = (message: string) => ({ error: "USAGE", message });
+  const wait = async (check: () => boolean) => {
+    const deadline = performance.now() + timeout;
+    while (!check() && performance.now() < deadline) await new Promise((r) => setTimeout(r, 50));
+    return check();
+  };
+  if (command === "app info" || command.startsWith("assets ")) return resources(request);
+  if (command.startsWith("prefs ")) return preferences(request, wait);
   if (command === "window popout") {
     if (opts.port) return { error: "PROTECTED", message: "Managed session required" };
     const current = t.tabList[t.getSelectedTab()];
-    if (current.controller.UUID !== opts.tab || current.type === 0)
+    if (current.controller.UUID !== opts.tab || current.type === Tab.documentation)
       return invalid("Select an eligible tab before popping it out");
     const reused = t.activeSatellites.includes(opts.tab);
     if (!reused) t.newSatellite();
@@ -128,15 +78,9 @@ export async function workspace({ command, words, opts, modes, timeout }: Reques
       return { error: "TIMEOUT", message: "Satellite not confirmed. Inspect window list --all" };
     return { tab: opts.tab, reused };
   }
+
   if (command === "window reload") {
-    const blocked = !!(
-      (n.liveActive && n.liveSource?.status !== 4) ||
-      n.isExporting ||
-      (n.publisher && !n.publisher.stopped) ||
-      t.activeXRUUID ||
-      t.activeSatellites.length ||
-      t.tabList.some((x: any) => x.type === 7 && x.controller.imgFolder)
-    );
+    const blocked = closeBlocked(null, n) || !!(n.publisher && !n.publisher.stopped);
     if (opts["dry-run"])
       return { blocked, dryRun: true, warning: "Reload drops historical data and transient controls" };
     if (blocked || opts.port)
@@ -165,6 +109,7 @@ export async function workspace({ command, words, opts, modes, timeout }: Reques
     if (command !== "window sidebar") return invalid("Unknown window action");
     if (side.sidebarWidth > 0 !== show) side.toggleVisible();
   }
+
   if (command === "sidebar set") {
     if (+String(opts.width) < 1 || Number(opts.width) > w.innerWidth)
       return invalid("Expected a width inside the window");
@@ -197,4 +142,16 @@ export async function workspace({ command, words, opts, modes, timeout }: Reques
     }
   }
   return { ...side.saveState(), visible: side.sidebarWidth > 0 };
+}
+
+// 关闭和重载共享这些保护条件。重载还会检查是否有发布任务。
+export function closeBlocked(_: null, n: any) {
+  const t = (window as any).tabs;
+  return !!(
+    (n.liveActive && n.liveSource?.status !== 4) ||
+    n.isExporting ||
+    t.activeXRUUID ||
+    t.activeSatellites.length ||
+    t.tabList.some((x: any) => x.type === Tab.video && x.controller.imgFolder)
+  );
 }

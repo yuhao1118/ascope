@@ -6,7 +6,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { discover, identity, launchArgs, matchesLaunch, stateRoot } from "../dist/session/platform.js";
-import { hubTargets } from "../dist/cdp/client.js";
+import { hubTargets } from "../dist/cdp/discovery.js";
 import { hub } from "../dist/advantagescope/hub.js";
 
 test("use platform-specific state directories and preserve existing sessions", () => {

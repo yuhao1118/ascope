@@ -1,7 +1,4 @@
-import type { Request } from "./hub.js";
-import type { Client } from "../cdp/client.js";
-import { hub } from "./hub.js";
-import { setTimeout as delay } from "node:timers/promises";
+import type { Request } from "./protocol.js";
 
 // Called in the renderer. Keep temporary mode/address overrides synchronous.
 export function changeSource({ command, words, opts, modes }: Request, n: any) {
@@ -28,6 +25,7 @@ export function changeSource({ command, words, opts, modes }: Request, n: any) {
       filenames: words.map((name) => name.split(w.platform === "win32" ? "\\" : "/").at(-1)),
     };
   }
+
   if (command === "source disconnect") {
     if (!n.liveActive || !previous || n.liveSource !== previous.source)
       return unsupported("Only a connection started here by ascope can be stopped");
@@ -38,6 +36,7 @@ export function changeSource({ command, words, opts, modes }: Request, n: any) {
     n.setWindowTitle(previous.plan.address, "Disconnected");
     return { state: "stopped", connection: previous.plan, cached: true };
   }
+
   const prefs = w.preferences;
   const retry = command === "source reconnect";
   if (retry && (!previous || previous.source !== n.liveSource))
@@ -76,59 +75,24 @@ export function changeSource({ command, words, opts, modes }: Request, n: any) {
   return { plan };
 }
 
-export async function startSource(client: Client, request: Request) {
-  const pending = await client.native(changeSource, request);
-  if (pending.error || pending.dryRun || pending.state) return pending;
-  if (pending.plan) {
-    const attached = await client.native((plan: any, n: any) => {
-      const w = window as any;
-      if (!n.liveActive || n.liveSource?.address !== plan.address) return false;
-      w.__ascopeLive = { source: n.liveSource, plan };
-      return true;
-    }, pending.plan);
-    if (!attached)
-      return { error: "SOURCE_CHANGED", message: "Live target did not match. Check source status" };
-  }
-  const end = performance.now() + request.timeout - 100;
-  while (performance.now() < end) {
-    const state = await client.native(hub, request);
-    if (state.state === "error")
-      return { error: "SOURCE_ERROR", message: "Application reported a source error. Inspect source list" };
-    if (pending.plan) {
-      if (!state.connection?.target) return { error: "SOURCE_CHANGED", message: "Connection changed" };
-      if (state.state === "connected" && state.liveSec !== null) return state;
-    } else if (state.sources.length === pending.count && state.state === "indexed") {
-      const ids = state.sources.map((s: any) => s.id);
-      if (
-        (pending.merge && pending.old.some((id: string, i: number) => id !== ids[i])) ||
-        (!pending.merge && ids.some((id: string) => pending.old.includes(id)))
-      )
-        return { error: "SOURCE_CHANGED", message: "Unexpected log set" };
-      const files = state.sources.slice(pending.merge ? pending.old.length : 0);
-      if (files.some((entry: any, i: number) => entry.name !== pending.filenames[i]))
-        return { error: "SOURCE_CHANGED", message: "File list changed while loading" };
-      if (
-        !(await client.native((expected: string[], n: any) => {
-          if (
-            n.historicalSources.length !== expected.length ||
-            n.historicalSources.some((entry: any, i: number) => entry.source.UUID !== expected[i]) ||
-            n.liveActive
-          )
-            return false;
-          const s = (window as any).selection;
-          s.pause();
-          s.goIdle();
-          return true;
-        }, ids))
-      )
-        return { error: "SOURCE_CHANGED", message: "Source changed before completion" };
-      return state;
-    }
-    await delay(80);
-  }
-  return {
-    error: "TIMEOUT",
-    message:
-      "Source not ready. Check source status. A live connection may keep searching until source disconnect.",
-  };
+// 实时连接由上游异步替换。确认地址后才能把计划关联到当前连接。
+export function attachLive(plan: { address: string }, n: any) {
+  const w = window as any;
+  if (!n.liveActive || n.liveSource?.address !== plan.address) return false;
+  w.__ascopeLive = { source: n.liveSource, plan };
+  return true;
+}
+
+// 只有加载结束时仍是预期的整组日志，才能重置时间选择。
+export function finishOpen(expected: string[], n: any) {
+  if (
+    n.historicalSources.length !== expected.length ||
+    n.historicalSources.some((entry: any, i: number) => entry.source.UUID !== expected[i]) ||
+    n.liveActive
+  )
+    return false;
+  const s = (window as any).selection;
+  s.pause();
+  s.goIdle();
+  return true;
 }

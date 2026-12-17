@@ -1,0 +1,53 @@
+import { bounded } from "../bounded.js";
+import type { Request } from "../protocol.js";
+
+// 同一批字段以同一时刻采样，缺失字段逐项报告。
+export async function sampleFields({ words, opts, timeout }: Request, n: any) {
+  const w = window as any,
+    log = w.log,
+    tabs = w.tabs;
+  const keys: string[] = log.getFieldKeys();
+  if (
+    (n.liveActive && n.liveSource?.status !== 2) ||
+    n.historicalSources.some((x: any) => ![3, 4].includes(x.source.status))
+  )
+    return { error: "SOURCE_NOT_READY", message: "Check source status" };
+  const [originSec, end] = log.getTimestampRange();
+  const at =
+    opts.at === undefined
+      ? (w.selection.getSelectedTime() ?? end)
+      : Number(opts.at) + (opts.absolute ? 0 : originSec);
+  if (at < originSec || at > end) return { error: "OUT_OF_RANGE", message: "Outside source range" };
+  // Extend only the synchronous historical decoder request, never live subscriptions.
+  if (!opts.port && n.historicalSources.length) {
+    const descriptor = Object.getOwnPropertyDescriptor(tabs, "getActiveFields");
+    const active = tabs.getActiveFields();
+    try {
+      tabs.getActiveFields = () => new Set([...active, ...words.filter((k) => keys.includes(k))]);
+      n.historicalSources.forEach(({ source }: any) => source.updateFieldRequest());
+    } finally {
+      if (descriptor) Object.defineProperty(tabs, "getActiveFields", descriptor);
+      else delete tabs.getActiveFields;
+    }
+    const until = performance.now() + timeout;
+    while (w.log === log && words.some((k) => w.getLoadingFields().has(k)) && performance.now() < until)
+      await new Promise((resolve) => setTimeout(resolve, 40));
+  }
+  if (w.log !== log) return { error: "SOURCE_CHANGED", message: "Log replaced" };
+  const items = words.map((key) => {
+    if (!keys.includes(key)) return { key, reason: "NO_KEY" };
+    if (w.getLoadingFields().has(key)) return { key, reason: "DATA_NOT_READY" };
+    if ([0, 7].includes(log.getType(key))) return { key, reason: "READ_CHILDREN" };
+    const field = log.getField(key),
+      ts = field.getTimestamps();
+    const index = ts.findLastIndex((time: number) => time <= at);
+    if (index < 0) return { key, reason: ts.length ? "NO_SAMPLE" : "DATA_NOT_READY" };
+    return {
+      key,
+      value: field.data.values[index],
+      sampleSec: ts[index],
+      relativeSec: ts[index] - originSec,
+    };
+  });
+  return bounded({ originSec, requestedSec: at, items }, "Read fewer keys");
+}

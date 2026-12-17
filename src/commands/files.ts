@@ -2,6 +2,7 @@ import { extensions } from "../core/catalog.js";
 import fs from "node:fs";
 import path from "node:path";
 import { Failure, usage } from "../core/result.js";
+
 export function readLog(filename: string) {
   const name = fs.realpathSync(filename);
   if (!extensions.includes(path.extname(name).slice(1)) || !fs.statSync(name).isFile())
@@ -17,6 +18,7 @@ export function readLog(filename: string) {
     fs.closeSync(fd);
   }
 }
+
 export function readLayout(name: string) {
   const stat = fs.statSync(name);
   if (!stat.isFile() || stat.size > 4 * 1024 * 1024)
@@ -30,6 +32,7 @@ export function readLayout(name: string) {
     throw new Failure("INVALID_LAYOUT", "Invalid JSON layout", 7);
   }
 }
+
 export function save(name: string, bytes: Buffer | string, overwrite: boolean, extension?: string) {
   const output = path.resolve(name);
   const ext = extension ?? (typeof bytes === "string" ? ".json" : ".png");

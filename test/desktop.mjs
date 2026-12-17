@@ -10,6 +10,7 @@ const log = process.env.ASCOPE_LOG;
 const exe = process.env.ASCOPE_BIN ?? path.resolve("dist/cli.js");
 const home = fs.mkdtempSync(path.join(os.tmpdir(), "ascope-test-"));
 const env = { ...process.env, HOME: home, USERPROFILE: home, LOCALAPPDATA: home, XDG_STATE_HOME: home };
+
 function call(...args) {
   const p = spawnSync(process.execPath, [exe, "--json", ...args], { env, encoding: "utf8", timeout: 75000 });
   assert.equal(p.stderr, "", p.stderr || String(p.error));
@@ -18,15 +19,18 @@ function call(...args) {
   assert.equal(result.ok, p.status === 0);
   return result;
 }
+
 function ok(...args) {
   const result = call(...args);
   assert.ok(result.ok, JSON.stringify([args, result.error]));
   return result.data;
 }
+
 function fails(code, ...args) {
   const result = call(...args);
   assert.equal(result.error?.code, code, JSON.stringify(result));
 }
+
 test("fresh managed desktop, log values, time, tabs, field and layout", async (t) => {
   assert.ok(
     log && process.env.ASCOPE_APP,

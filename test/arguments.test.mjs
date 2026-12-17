@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parse } from "../dist/core/arguments.js";
+
 test("reject ambiguous or unbounded commands", () => {
   for (const text of [
     "app stop --port 1234",
@@ -19,6 +20,7 @@ test("reject ambiguous or unbounded commands", () => {
   ])
     assert.throws(() => parse(text.split(" ")), { code: "USAGE" });
 });
+
 test("group help, raw values and global options", () => {
   assert.match(parse(["time", "--help"]).help, /time seek/);
   assert.deepEqual(parse(["--json", "data", "get", 'a "b"\n']).words, ['a "b"\n']);
