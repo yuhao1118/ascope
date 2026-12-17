@@ -1,6 +1,6 @@
 {
   "name": "ascope",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Drive AdvantageScope from a terminal or coding agent",
   "repository": {
     "type": "git",
@@ -24,13 +24,17 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsc && node -e \"require('node:fs').chmodSync('dist/cli.js', 0o755)\"",
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc && node scripts/build.mjs",
     "test": "node --test test/*.test.mjs",
     "test:desktop": "node --test test/desktop.mjs",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.mjs\" \"scripts/**/*.mjs\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.mjs\" \"scripts/**/*.mjs\""
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
+    "esbuild": "0.25.12",
+    "prettier": "3.6.1",
     "typescript": "~5.9.3"
   }
 }

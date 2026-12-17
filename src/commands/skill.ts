@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { Failure, type Options } from "../core/result.js";
 
 const bundled = fileURLToPath(new URL("../../skills/ascope", import.meta.url));
+
 function sameTree(a: string, b: string): boolean {
   const stat = fs.lstatSync(b);
   if (stat.isSymbolicLink()) return false;
@@ -16,6 +17,7 @@ function sameTree(a: string, b: string): boolean {
     entries.every((f) => sameTree(path.join(a, f), path.join(b, f)))
   );
 }
+
 export function skill(command: string, opts: Options) {
   if (command === "skill path") return bundled;
   let dir = path.resolve(opts.user ? os.homedir() : String(opts.project));

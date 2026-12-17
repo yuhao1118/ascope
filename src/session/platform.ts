@@ -137,6 +137,12 @@ export function identity(pid: number): string {
       encoding: "utf8",
     }).trim();
   } catch {
+    // Process may exit between the initial existence check and ps/proc.
+    try {
+      process.kill(pid, 0);
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === "ESRCH") return "";
+    }
     throw new Failure("CONNECTION", "Cannot inspect process " + pid + ". Check OS permissions.", 3);
   }
 }

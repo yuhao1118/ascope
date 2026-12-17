@@ -4,7 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { spawnSync } from "node:child_process";
-import { hubTargets, select, Client } from "../dist/cdp/client.js";
+import { Client } from "../dist/cdp/client.js";
+import { hubTargets, select } from "../dist/cdp/discovery.js";
 import { clock } from "../dist/core/result.js";
 import { data } from "../dist/advantagescope/data.js";
 import { skill } from "../dist/commands/skill.js";
@@ -13,6 +14,7 @@ import { stateRoot } from "../dist/session/platform.js";
 import { layout } from "../dist/advantagescope/layout.js";
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "ascope-core-"));
+
 test("filter non-Hub, remote endpoint, ambiguous window and stale ID", () => {
   const hub = {
     type: "page",
@@ -34,6 +36,7 @@ test("filter non-Hub, remote endpoint, ambiguous window and stale ID", () => {
   assert.throws(() => select([hub, hub]), { code: "WINDOW" });
   assert.equal(select([hub, { ...hub, id: "B" }], "B").id, "B");
 });
+
 test("socket close rejects the pending call without replay", async (t) => {
   const original = global.WebSocket;
   t.after(() => (global.WebSocket = original));
@@ -57,6 +60,7 @@ test("socket close rejects the pending call without replay", async (t) => {
   );
   assert.equal(sends, 1);
 });
+
 test("timestamp boundaries, empty and nonfinite data and paging", async (t) => {
   const key = '/quote "\n';
   const field = {
@@ -96,6 +100,7 @@ test("timestamp boundaries, empty and nonfinite data and paging", async (t) => {
   field.data.values[0] = "a".repeat(1024 * 1024);
   assert.equal((await get(1)).error, "TOO_LARGE");
 });
+
 test("empty field request restores temporary tab and reports unready", async (t) => {
   const field = { getTimestamps: () => [] };
   const tabList = [{ controller: { UUID: "a" } }];
@@ -125,6 +130,7 @@ test("empty field request restores temporary tab and reports unready", async (t)
   assert.equal(result.error, "DATA_NOT_READY");
   assert.equal(tabList.length, 1);
 });
+
 test("layout rejects incompatible window set before applying", (t) => {
   global.window = {
     tabs: { saveState: () => ({}), activeSatellites: [] },
@@ -140,6 +146,7 @@ test("layout rejects incompatible window set before applying", (t) => {
     assert.equal(layout({ command: "layout load", layout: input }).error, "INVALID_LAYOUT");
   }
 });
+
 test("skill is idempotent, avoids collisions and symlinks", () => {
   const install = (project) => skill("skill install", { project });
   const dest = install(temp);
@@ -151,6 +158,7 @@ test("skill is idempotent, avoids collisions and symlinks", () => {
   fs.symlinkSync(dest.path, path.join(nested, ".agents"), "junction");
   assert.throws(() => install(nested), { code: "CONFLICT" });
 });
+
 test("file header, layout parse and write protection", () => {
   const file = path.join(temp, "sample.wpilog");
   fs.writeFileSync(file, "broken");
@@ -165,6 +173,7 @@ test("file header, layout parse and write protection", () => {
   assert.throws(() => save(symlink, "x", true), { code: "FILE_ERROR" });
   assert.equal(fs.readFileSync(target, "utf8"), "{}");
 });
+
 test("structured failures, ownership collision and help without application", () => {
   const env = { ...process.env, HOME: temp, USERPROFILE: temp, LOCALAPPDATA: temp, XDG_STATE_HOME: temp };
   function run(code, ...args) {
@@ -180,10 +189,7 @@ test("structured failures, ownership collision and help without application", ()
   const base = stateRoot(temp, env);
   const dir = path.join(base, "sessions/default");
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(
-    path.join(dir, "owner.json"),
-    JSON.stringify({ pid: process.pid, identity: "stale" }),
-  );
+  fs.writeFileSync(path.join(dir, "owner.json"), JSON.stringify({ pid: process.pid, identity: "stale" }));
   assert.equal(run(3, "app", "stop").error.code, "CONNECTION");
   fs.writeFileSync(path.join(base, "session-default.lock"), String(process.pid));
   assert.equal(run(5, "snapshot").error.code, "BUSY");

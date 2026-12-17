@@ -9,9 +9,11 @@ export class Failure extends Error {
     super(message);
   }
 }
+
 export function usage(message: string): never {
   throw new Failure("USAGE", message, 2, "Run ascope --help");
 }
+
 export function expired(): never {
   throw new Failure(
     "TIMEOUT",
@@ -21,6 +23,7 @@ export function expired(): never {
     true,
   );
 }
+
 export function clock(ms: number) {
   const until = performance.now() + ms;
   return () => {
@@ -29,8 +32,11 @@ export function clock(ms: number) {
     return left;
   };
 }
+
 export type Remaining = ReturnType<typeof clock>;
+
 export type Options = Record<string, string | boolean | undefined>;
+
 export function failure(error: unknown) {
   if (error instanceof Failure) return error;
   const message = error instanceof Error ? error.message : String(error);
@@ -38,6 +44,7 @@ export function failure(error: unknown) {
     return new Failure("FILE_ERROR", message, 7);
   return new Failure("INTERNAL", message, 1);
 }
+
 export function emit(json: boolean, command: string, data: unknown, err?: Failure) {
   if (err) process.exitCode = err.exit;
   if (json) {
@@ -68,30 +75,24 @@ function textResult(command: string, data: any): string {
     const next = data.truncated ? "  next --offset " + (data.offset + data.items.length) : "";
     return [...rows, data.items.length + " of " + data.total + next].join("\n");
   }
+
   if (command === "data get" && "value" in data)
     return [
       JSON.stringify(data.key),
       JSON.stringify(data.value),
       "@ " + data.sampleSec + "s (+" + data.relativeSec.toFixed(6) + "s)",
     ].join("  ");
-  if (command.startsWith("time ")) {
+  if (command.startsWith("time ") && data.visible) {
     const at = data.relativeSec === null ? "no selection" : "+" + data.relativeSec.toFixed(6) + "s";
-    return [
-      data.mode,
-      at,
-      "origin " + data.originSec + "s",
-      "visible " + data.visible.join("..") + "s",
-    ].join("  ");
+    return [data.mode, at, "origin " + data.originSec + "s", "visible " + data.visible.join("..") + "s"].join(
+      "  ",
+    );
   }
+
   if (command === "snapshot" && data.source) {
     return [
       data.window + "  " + data.version,
-      JSON.stringify(data.source.title) +
-        "  " +
-        data.source.state +
-        "  " +
-        data.source.fields +
-        " fields",
+      JSON.stringify(data.source.title) + "  " + data.source.state + "  " + data.source.fields + " fields",
       textResult("time status", data.time),
       textResult("tab list", data.tabs),
       "View  " + JSON.stringify(data.view),
@@ -111,13 +112,19 @@ function textResult(command: string, data: any): string {
         .filter(Boolean)
         .join("  "),
     );
-    return ["Tab  " + data.tab + "  " + JSON.stringify(data.game ?? ""), ...rows].join("\n");
+    return [
+      "Tab  " + data.tab + "  " + JSON.stringify(data.game ?? ""),
+      "Settings  " + JSON.stringify(data.settings),
+      "Revision  " + data.revision,
+      ...rows,
+    ].join("\n");
   }
   if (data.path)
     return [
       JSON.stringify(data.path),
       data.width ? data.width + "x" + data.height : "",
       data.unchanged ? "unchanged" : "",
+      ...(data.warnings ?? []),
     ]
       .filter(Boolean)
       .join("  ");
