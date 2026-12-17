@@ -4,7 +4,9 @@ GitHub 保存代码和版本历史，npm 分发同版 CLI 和 skill。使用者�
 
 ## 持续集成
 
-向 `main` 推送、提交 PR 或手动运行 [CI](https://github.com/yuhao1118/ascope/actions/workflows/ci.yml) 时，macOS 使用最低支持版本 Node 22.15.0，Windows 与 Ubuntu 使用 Node 24。三者都执行 `npm ci`、`npm pack`（通过 prepack 编译）、单元测试和离线安装测试。CI 检查 CLI 版本、MIT 许可证和 skill 目录内容，保留 Ubuntu 上验证过的 tarball 作为 `ascope-package`。涉及真实 AdvantageScope 的测试在有图形桌面和测试日志的机器上单独执行。
+[CI](https://github.com/yuhao1118/ascope/actions/workflows/ci.yml) 在 Ubuntu 上测试 Node 22.15.0 和 24。只改根目录、`docs/` 或 `specs/` 下 Markdown 的 PR 只跑这两项。其余 PR 增加 Windows Node 24，另由[独立工作流](.github/workflows/pr-macos.yml)运行 macOS Node 22.15.0 供参考。`skills/` 下的 Markdown 随包分发，按代码改动处理。
+
+推送到 `main`、手动运行 CI 和发布前验证都要求四项通过。每项执行依赖安装、格式检查、打包编译、单元测试和离线安装，检查 CLI 版本、MIT 许可证和 Skill 内容。只有 Ubuntu Node 24 上传验证过的 `ascope-package`。涉及真实 AdvantageScope 的测试在有图形桌面和测试日志的机器上单独执行。
 
 ## 首次发布前
 
