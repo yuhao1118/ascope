@@ -77,7 +77,11 @@ export function validate(
   if (opts.port && (opts.session || command === "app start" || command === "app stop"))
     usage("--port cannot manage an application or select a session");
 
-  if (command === "skill install" && !!opts.project === !!opts.user) usage("Choose --project DIR or --user");
+  if (command === "update") {
+    if ([opts.check, opts.enable, opts.disable].filter(Boolean).length > 1)
+      usage("Choose only one of --check, --enable or --disable");
+    if (opts.port || opts.session || opts.window) usage("Updates do not use a desktop session");
+  }
   if (command === "tab add" && !types.slice(1).includes(words[0])) usage(help(command));
   if (
     command.startsWith("time ") &&

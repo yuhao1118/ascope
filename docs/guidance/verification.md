@@ -34,7 +34,7 @@ npm install --offline --no-audit --no-fund --prefix "$client" "$client"/*.tgz
 bin="$client/node_modules/.bin/ascope"
 test "$("$bin" --version)" = "$(node -p 'require("./package.json").version')"
 "$bin" --help
-"$bin" skill install --project "$client"
+node scripts/check-skill.mjs "$client"
 diff LICENSE "$client/node_modules/ascope/LICENSE"
 diff -r skills/ascope "$client/.agents/skills/ascope"
 ```

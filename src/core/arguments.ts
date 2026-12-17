@@ -21,6 +21,11 @@ export function parse(argv: string[]) {
       allowNegative: false,
     });
   } catch (e) {
+    if (
+      (e as NodeJS.ErrnoException).code === "ERR_PARSE_ARGS_UNKNOWN_OPTION" &&
+      argv.some((arg) => arg === "--project" || arg.startsWith("--project="))
+    )
+      usage("Project skill installation was removed. Run ascope skill install for the current user.");
     usage((e as Error).message);
   }
 

@@ -65,7 +65,16 @@ export function help(prefix: string) {
   if (cmd === "window set") sample[sample.findIndex((x) => x.startsWith("--set "))] = "--set width=1100";
   if (cmd === "data export") sample[1] = "data.csv";
   if (["window reload", "source connect", "source reconnect"].includes(cmd)) sample.push("--dry-run");
-  if (cmd === "skill install") sample.push("--project .");
+  if (cmd === "update") {
+    sample.push("--check --json");
+    lines.push(
+      "",
+      "No option: update now. Choose at most one option:",
+      "--check     Query npm without installing",
+      "--enable    Update now and automatically on doctor (every 6 hours)",
+      "--disable   Turn off automatic updates without uninstalling",
+    );
+  }
   if (cmd === "view bind") {
     sample[1] = "/RealOutputs/RobotState/Pose/FusedPose";
     sample.push("--model KitBot");
@@ -73,7 +82,9 @@ export function help(prefix: string) {
   return [
     ...lines,
     "",
-    "Global: --json --session NAME | --port N --window ID --timeout MS --version --help",
+    prefix === "update"
+      ? "Global: --json --timeout MS --version --help"
+      : "Global: --json --session NAME | --port N --window ID --timeout MS --version --help",
     "Seconds are relative to source start unless --absolute. Lists default to 50 (max 500).",
     "Example: ascope " + sample.join(" "),
   ].join("\n");

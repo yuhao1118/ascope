@@ -24,7 +24,7 @@ test("command families map to bundled operations and help stays reachable", () =
   for (const command of Object.keys(commands)) {
     assert.ok(parse([...command.split(" "), "--help"]).help.includes("ascope " + command));
     if (
-      /^(app (start|status|stop)|skill |doctor|window (list|close|set)|source (?!list|status)|data export|screenshot|tab types|layout inspect)/.test(
+      /^(app (start|status|stop)|skill |update|doctor|window (list|close|set)|source (?!list|status)|data export|screenshot|tab types|layout inspect)/.test(
         command,
       )
     )

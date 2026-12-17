@@ -14,7 +14,7 @@ GitHub 保存代码和版本历史，npm 分发同版 CLI 和 skill。使用者�
 
 ## 构建、验证和发布
 
-以下以 0.1.0 为例，命令使用 Bash（Windows 可使用 Git Bash）。每次发布都核对 package.json、package-lock.json、skill metadata 及示例中的版本。使用 Node 22.15 或更高版本。
+以下以 0.1.0 为例，命令使用 Bash（Windows 可使用 Git Bash）。每次发布都核对 package.json、package-lock.json、skill metadata 及示例中的版本。核对 package.json 的 ascope.advantageScope 与桌面协议常量一致。若 CLI、更新器或 Skill 登记格式不再向后兼容，递增 ascope.protocol 以阻止旧版自动安装。使用 Node 22.15 或更高版本。
 
 ```sh
 npm ci
@@ -31,7 +31,7 @@ npm publish "$PKG" --access public --dry-run
 
 桌面验收前按 README 配置 ASCOPE_APP 和 ASCOPE_LOG。检查包内只含 dist、skills、README、package.json 和 LICENSE。dry-run 不会注册包名，也不证明账号有发布权限。只有在确认公开发布后，维护者才执行 `npm publish "$PKG" --access public`，按 npm 提示完成认证。发布已测试的同一份 tarball。详见 [npm 首次公开发布](https://docs.npmjs.com/creating-and-publishing-unscoped-public-packages/)。
 
-发布后从空目录执行 `npm view ascope@0.1.0 version`、`npx ascope@0.1.0 --version` 和 `npx ascope@0.1.0 skill install --project .`，检查生成的 `.agents/skills/ascope`。用对应 Git 提交标记版本。同名同版本无法覆盖，修复时递增版本。
+发布后从空目录执行 `npm view ascope@0.1.0 version` 和 `npx ascope@0.1.0 --version`。按[安装包验证](docs/guidance/verification.md)检查临时用户目录中的完整 Skill。用对应 Git 提交标记版本。同名同版本无法覆盖，修复时递增版本。
 
 ## 后续通过 GitHub Actions 手动发布
 
