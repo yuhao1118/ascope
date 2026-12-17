@@ -6,12 +6,41 @@ on:
   pull_request:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      advisory-macos:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.matrix.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
+      - id: matrix
+        name: Select platforms
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ADVISORY_MACOS: ${{ inputs.advisory-macos || false }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            git diff --no-renames --name-only -z "$BASE_SHA...$HEAD_SHA"
+          fi | node scripts/ci-matrix.mjs >> "$GITHUB_OUTPUT"
+
   test:
+    needs: plan
+    if: needs.plan.outputs.jobs != '[]'
+    continue-on-error: ${{ github.event_name == 'pull_request' && matrix.os == 'macos-latest' }}
     name: ${{ matrix.os }} / Node ${{ matrix.node }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
@@ -21,13 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-latest
-            node: '22.15.0'
-          - os: windows-latest
-            node: '24.x'
-          - os: ubuntu-latest
-            node: '24.x'
+        include: ${{ fromJSON(needs.plan.outputs.jobs) }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -53,7 +76,7 @@ jobs:
           "$bin" skill install --project "$client"
           diff -r skills/ascope "$client/.agents/skills/ascope"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: runner.os == 'Linux'
+        if: matrix.os == 'ubuntu-latest' && matrix.node == '24.x'
         with:
           name: ascope-package
           path: artifacts/*.tgz

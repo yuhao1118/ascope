@@ -1,0 +1,14 @@
+name: PR macOS (advisory)
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# Keep runner queue delays and acquisition failures outside the main CI run.
+jobs:
+  macos:
+    uses: ./.github/workflows/ci.yml
+    with:
+      advisory-macos: true
