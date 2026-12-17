@@ -2,6 +2,12 @@
 
 npm 分发同一版本的 CLI 和 Agent Skill；GitHub 保存源码和版本历史，不需要另传 GitHub Release 附件。合并 PR、推送 `main` 或打标签都不会触发 npm 发布。
 
+## 持续集成
+
+[CI](../../.github/workflows/ci.yml) 在 Ubuntu 上测试 Node 22.15.0 和 24。只改根目录、`docs/` 或 `specs/` 下 Markdown 的 PR 只跑这两项。其余 PR 增加 Windows Node 24，另由[独立工作流](../../.github/workflows/pr-macos.yml)运行 macOS Node 22.15.0 供参考。`skills/` 下的 Markdown 随包分发，按代码改动处理。
+
+推送到 `main`、手动运行 CI 和发布前验证都要求四项通过。每项执行依赖安装、格式检查、打包编译、单元测试和离线安装，检查 CLI 版本、MIT 许可证和 Skill 内容。只有 Ubuntu Node 24 上传验证过的 `ascope-package`。涉及真实 AdvantageScope 的测试在有图形桌面和测试日志的机器上单独执行。
+
 ## 发版前
 
 - 核对 `package.json`、`package-lock.json`、Skill 元数据和固定版本的示例。检查包名、MIT 许可证及 `repository.url`。
