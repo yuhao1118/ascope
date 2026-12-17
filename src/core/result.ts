@@ -74,24 +74,16 @@ function textResult(command: string, data: any): string {
       JSON.stringify(data.value),
       "@ " + data.sampleSec + "s (+" + data.relativeSec.toFixed(6) + "s)",
     ].join("  ");
-  if (command.startsWith("time ")) {
+  if (command.startsWith("time ") && data.visible) {
     const at = data.relativeSec === null ? "no selection" : "+" + data.relativeSec.toFixed(6) + "s";
-    return [
-      data.mode,
-      at,
-      "origin " + data.originSec + "s",
-      "visible " + data.visible.join("..") + "s",
-    ].join("  ");
+    return [data.mode, at, "origin " + data.originSec + "s", "visible " + data.visible.join("..") + "s"].join(
+      "  ",
+    );
   }
   if (command === "snapshot" && data.source) {
     return [
       data.window + "  " + data.version,
-      JSON.stringify(data.source.title) +
-        "  " +
-        data.source.state +
-        "  " +
-        data.source.fields +
-        " fields",
+      JSON.stringify(data.source.title) + "  " + data.source.state + "  " + data.source.fields + " fields",
       textResult("time status", data.time),
       textResult("tab list", data.tabs),
       "View  " + JSON.stringify(data.view),
@@ -111,13 +103,19 @@ function textResult(command: string, data: any): string {
         .filter(Boolean)
         .join("  "),
     );
-    return ["Tab  " + data.tab + "  " + JSON.stringify(data.game ?? ""), ...rows].join("\n");
+    return [
+      "Tab  " + data.tab + "  " + JSON.stringify(data.game ?? ""),
+      "Settings  " + JSON.stringify(data.settings),
+      "Revision  " + data.revision,
+      ...rows,
+    ].join("\n");
   }
   if (data.path)
     return [
       JSON.stringify(data.path),
       data.width ? data.width + "x" + data.height : "",
       data.unchanged ? "unchanged" : "",
+      ...(data.warnings ?? []),
     ]
       .filter(Boolean)
       .join("  ");

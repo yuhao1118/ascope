@@ -1,9 +1,12 @@
+import { extensions } from "../core/catalog.js";
 import fs from "node:fs";
 import path from "node:path";
 import { Failure, usage } from "../core/result.js";
 export function readLog(filename: string) {
   const name = fs.realpathSync(filename);
-  if (!name.endsWith(".wpilog") || !fs.statSync(name).isFile()) usage("Expected a .wpilog file");
+  if (!extensions.includes(path.extname(name).slice(1)) || !fs.statSync(name).isFile())
+    usage("Expected a supported log: " + extensions.join(", "));
+  if (!name.endsWith(".wpilog")) return name;
   const fd = fs.openSync(name, "r");
   try {
     const head = Buffer.alloc(12);
@@ -27,9 +30,9 @@ export function readLayout(name: string) {
     throw new Failure("INVALID_LAYOUT", "Invalid JSON layout", 7);
   }
 }
-export function save(name: string, bytes: Buffer | string, overwrite: boolean) {
+export function save(name: string, bytes: Buffer | string, overwrite: boolean, extension?: string) {
   const output = path.resolve(name);
-  const ext = typeof bytes === "string" ? ".json" : ".png";
+  const ext = extension ?? (typeof bytes === "string" ? ".json" : ".png");
   if (!output.endsWith(ext)) usage("Expected " + ext + " output");
   if (overwrite) {
     const existing = fs.lstatSync(output, { throwIfNoEntry: false });

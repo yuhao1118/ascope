@@ -105,6 +105,7 @@ test("source open matches a Windows log filename in the Hub", async (t) => {
   global.document = { title: "中文 match.wpilog — AdvantageScope" };
   global.window = {
     platform: "win32",
+    sidebar: { getFilenames: () => ["中文 match.wpilog"] },
     messagePort: {
       onmessage() {
         global.window.log = {
@@ -117,11 +118,15 @@ test("source open matches a Windows log filename in the Hub", async (t) => {
     selection: { getCurrentLiveTime: () => null, pause() {}, goIdle() {} },
     getLoadingFields: () => new Set(),
   };
-  const data = await hub({
-    command: "source open",
-    words: ["C:\\logs\\中文 match.wpilog"],
-    opts: {},
-    timeout: 25,
-  });
+  const { changeSource } = await import("../dist/advantagescope/source.js");
+  const request = { command: "source open", words: ["C:\\logs\\中文 match.wpilog"], opts: {}, timeout: 25 };
+  const native = { historicalSources: [], isExporting: false };
+  const { count, filenames } = changeSource(request, native);
+  assert.equal(count, 1);
+  assert.deepEqual(filenames, ["中文 match.wpilog"]);
+  global.window.preferences = {};
+  native.historicalSources.push({ source: { status: 4, getLoadingFields: () => new Set() } });
+  const data = await hub({ ...request, command: "source status" }, native);
+  assert.deepEqual(data.files, ["中文 match.wpilog"]);
   assert.equal(data.state, "indexed");
 });

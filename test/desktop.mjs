@@ -11,7 +11,7 @@ const exe = process.env.ASCOPE_BIN ?? path.resolve("dist/cli.js");
 const home = fs.mkdtempSync(path.join(os.tmpdir(), "ascope-test-"));
 const env = { ...process.env, HOME: home, USERPROFILE: home, LOCALAPPDATA: home, XDG_STATE_HOME: home };
 function call(...args) {
-  const p = spawnSync(process.execPath, [exe, "--json", ...args], { env, encoding: "utf8", timeout: 25000 });
+  const p = spawnSync(process.execPath, [exe, "--json", ...args], { env, encoding: "utf8", timeout: 75000 });
   assert.equal(p.stderr, "", p.stderr || String(p.error));
   const result = JSON.parse(p.stdout);
   assert.equal(result.schemaVersion, 1);
@@ -127,5 +127,86 @@ test("fresh managed desktop, log values, time, tabs, field and layout", async (t
   assert.ok(ok("screenshot", png).width > 0);
   fails("FILE_ERROR", "screenshot", png);
   assert.ok(ok("screenshot", png, "--overwrite").height > 0);
+  assert.equal(ok("source", "connect", "--address", "127.0.0.1", "--dry-run").target, "robot");
+  assert.equal(ok("source", "status").state, "indexed");
+  assert.equal(ok("data", "sample", key, "/DriverStation/Enabled", "--at", "30").items[0].value, "SUCCESS");
+  assert.equal(ok("data", "describe", "/Drive/State/ModuleTargets").structured, "SwerveModuleVelocity[]");
+  assert.ok(ok("data", "tree", "--prefix", "/Drive").items.some((v) => v.name === "State"));
+  assert.ok(ok("time", "segments").segments.some((v) => v.mode === "auto"));
+  ok("time", "seek", "30");
+  assert.equal(ok("time", "step", "-1").steps, -1);
+  ok("time", "seek", "30");
+  const opened = {};
+  for (const item of ok("tab", "types")) {
+    if (item.creatable) opened[item.type] = ok("tab", "add", item.type).id;
+    else ok("tab", "select", before.tabs[0].id);
+    assert.equal(ok("view", "show").type, item.type);
+    assert.equal(ok("view", "options").type, item.type);
+    assert.equal(ok("view", "read").type, item.type);
+  }
+  assert.equal(ok("tab", "add", "metadata").id, opened.metadata);
+  assert.equal(ok("tab", "add", "metadata").reused, true);
+  assert.ok(ok("view", "read", "--match", "ProjectName").items.length);
+  ok("tab", "move", opened.swerve, "--after", opened.metadata);
+  ok("tab", "select", opened.swerve);
+  ok("view", "bind", "/Drive/State/ModuleTargets", "--as", "module-velocities", "--set", "color=#0000ff");
+  ok("view", "bind", "/Drive/State/ModuleVelocities", "--as", "module-velocities");
+  ok("view", "bind", "/Drive/State/RawHeading", "--as", "rotation");
+  fails("TYPE", "view", "bind", "/Drive/State/ModulePositions", "--as", "module-velocities");
+  const direction = ok("view", "read", "--at", "31");
+  assert.equal(direction.data.moduleVelocities.length, 2);
+  assert.equal(direction.data.moduleVelocities[0].values.length, 4);
+  assert.equal(ok("time", "status").relativeSec, 30);
+  const state = ok("view", "show");
+  ok("view", "set", "--set", "sizeX=0.72", "--set", "maxSpeed=6", "--if-revision", state.revision);
+  fails("STALE_REF", "view", "set", "--set", "sizeX=0.4", "--if-revision", state.revision);
+  ok("view", "set", "--tab", opened.joysticks, "--set", "slot0=Generic Joystick");
+  assert.equal(ok("view", "read", "--tab", opened.joysticks).data[0].configured, true);
+  ok("tab", "select", opened.console);
+  ok("view", "bind", key, "--as", "message");
+  ok("view", "set", "--set", "filter=!CANCEL", "--set", "highlight=true");
+  assert.equal(ok("view", "read").total, 1);
+  const text = path.join(home, "console.txt");
+  assert.equal(ok("view", "export", text, "--filtered").lines, 1);
+  assert.match(fs.readFileSync(text, "utf8"), /SUCCESS/);
+  const mixed = path.join(home, "mixed.json");
+  ok("layout", "save", mixed);
+  const inspected = ok("layout", "inspect", mixed);
+  assert.equal(new Set(inspected.hubs[0].tabs.map((v) => v.type)).size, 13);
+  const preflight = ok("layout", "load", mixed, "--dry-run");
+  ok("tab", "select", opened.swerve);
+  fails("STALE_REF", "layout", "load", mixed, "--if-revision", preflight.revision);
+  assert.equal(ok("layout", "load", mixed).selected, opened.console);
+  assert.equal(ok("view", "show", "--tab", opened.swerve).settings.sizeX, 0.72);
+  assert.equal(ok("view", "show", "--tab", opened.console).settings.highlight, true);
+  const combined = ok("source", "open", log, copy);
+  assert.deepEqual(
+    combined.sources.map((s) => s.prefix),
+    ["/Log0", "/Log1"],
+  );
+  ok("tab", "select", opened.statistics);
+  const recipe = path.join(home, "errors.json");
+  fs.writeFileSync(
+    recipe,
+    JSON.stringify({
+      version: 1,
+      type: "statistics",
+      bindings: [
+        { ref: "a", key: "/Log0/Drive/State/BatteryVolts", as: "reference" },
+        { parent: "a", key: "/Log1/Drive/State/BatteryVolts", as: "absolute-error" },
+      ],
+    }),
+  );
+  ok("view", "apply", recipe);
+  assert.ok(ok("view", "apply", recipe).unchanged);
+  const stats = ok("view", "read").data.fields[0].stats;
+  assert.ok(stats.count > 0);
+  assert.equal(stats.max, 0);
+  ok("source", "open", log);
+  const csv = path.join(home, "test.csv");
+  ok("data", "export", csv, "--format", "csv-list", "--prefix", key, "--timeout", "60000");
+  const rows = fs.readFileSync(csv, "utf8").split("\n");
+  assert.match(rows[1], /SUCCESS/);
+  assert.match(rows[2], /CANCELLED/);
   console.log("Desktop artifacts:", home);
 });

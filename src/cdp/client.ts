@@ -29,15 +29,13 @@ export async function query(port: number, path: "list" | "version", left: Remain
     connection("No local DevTools endpoint on port " + port);
   }
 }
-export function hubTargets(list: Target[], port: number) {
+export function hubTargets(list: Target[], port: number, satellite = false) {
   if (!Array.isArray(list)) connection("Invalid discovery response");
   return list.filter((p) => {
-    if (
-      p.type !== "page" ||
-      !/^file:\/\/\/(?:[^/?#]+\/)+resources\/app\.asar\/www\/hub\.html$/i.test(
-        p.url,
-      )
-    )
+    const match =
+      typeof p.url === "string" &&
+      /^file:\/\/\/(?:[^/?#]+\/)+resources\/app\.asar\/www\/(hub|satellite)\.html$/i.exec(p.url);
+    if (p.type !== "page" || !match || match[1].toLowerCase() !== (satellite ? "satellite" : "hub"))
       return false;
     return (
       /^[0-9a-f]+$/i.test(p.id) &&
@@ -56,6 +54,21 @@ export function select(hubs: Target[], id?: string) {
   const hub = id ? hubs.find((h) => h.id === id) : hubs[0];
   if (!hub) throw new Failure("WINDOW", "Window not found", 3, "Run ascope window list");
   return hub;
+}
+function revision(value: unknown) {
+  const w = window as any;
+  const ids = (w.__ascopeLogIds ??= new WeakMap());
+  if (!ids.has(w.log)) ids.set(w.log, crypto.randomUUID());
+  const json = JSON.stringify([
+    ids.get(w.log),
+    w.sidebar.getFilenames(),
+    w.tabs.activeSatellites,
+    w.tabs.activeXRUUID,
+    value,
+  ]);
+  let hash = 2166136261;
+  for (let i = 0; i < json.length; i++) hash = Math.imul(hash ^ json.charCodeAt(i), 16777619);
+  return (hash >>> 0).toString(36);
 }
 type Pending = { done: (result: any) => void; fail: (error: Error) => void };
 export class Client {
@@ -111,9 +124,7 @@ export class Client {
   }
   close() {
     for (const item of this.pending.values())
-      item.fail(
-        new Failure("DISCONNECTED", "Hub disconnected. Inspect current state before retrying.", 3),
-      );
+      item.fail(new Failure("DISCONNECTED", "Hub disconnected. Inspect current state before retrying.", 3));
     if (this.ws.readyState === WebSocket.OPEN) this.ws.close();
   }
   private send(method: string, params: object = {}): Promise<any> {
@@ -142,17 +153,80 @@ export class Client {
       this.ws.send(JSON.stringify({ id, method, params }));
     });
   }
+  // ES module bindings are private to this specific Hub build. Only pass fixed
+  // references to built-in operations. No caller-provided expression or member name.
+  async native(fn: Function, request: unknown) {
+    const names = [
+      "historicalSources",
+      "liveSource",
+      "liveActive",
+      "isExporting",
+      "WorkerManager",
+      "setExporting",
+      "getRobotStateRanges",
+      "getRobotAddress",
+      "getDefaultTabTitle",
+      "AKIT_TIMESTAMP_KEYS",
+      "setWindowTitle",
+      "publisher",
+      "Units",
+      "getEnabledData",
+    ];
+    const properties = (objectId: string) =>
+      this.send("Runtime.getProperties", { objectId, ownProperties: true });
+    const handle = await this.send("Runtime.evaluate", {
+      expression: "window.getLoadingFields",
+      objectGroup: "ascope",
+    });
+    try {
+      const props = await properties(handle.result.objectId);
+      const scopes = props.internalProperties?.find((p: any) => p.name === "[[Scopes]]")?.value;
+      const module =
+        scopes &&
+        (await properties(scopes.objectId)).result.find((p: any) => p.value?.description === "Module")?.value;
+      if (!module) throw new Failure("UNSUPPORTED", "Missing native AdvantageScope module", 4);
+      const entries = (await properties(module.objectId)).result;
+      const refs = names.map((name) => {
+        const value = entries.find((p: any) => p.name === name)?.value;
+        return value?.objectId ? { objectId: value.objectId } : { value: value?.value };
+      });
+      return await this.invoke(
+        "function(request,...refs){return (" +
+          fn.toString() +
+          ")(request,{revision:" +
+          revision.toString() +
+          ",...Object.fromEntries(" +
+          JSON.stringify(names) +
+          ".map((k,i)=>[k,refs[i]]))})}",
+        [{ value: request }, ...refs],
+      );
+    } finally {
+      await this.send("Runtime.releaseObjectGroup", { objectGroup: "ascope" }).catch(() => {});
+    }
+  }
   async call(fn: Function, ...args: unknown[]) {
+    return this.invoke(
+      fn.toString(),
+      args.map((value) => ({ value })),
+    );
+  }
+  private async invoke(declaration: string, args: unknown[]) {
     const { result } = await this.send("Runtime.evaluate", { expression: "window" });
     if (!result.objectId) connection("No renderer context");
     const reply = await this.send("Runtime.callFunctionOn", {
       objectId: result.objectId,
-      functionDeclaration: fn.toString(),
-      arguments: args.map((value) => ({ value })),
+      functionDeclaration: declaration,
+      arguments: args,
       returnByValue: true,
       awaitPromise: true,
     });
     return reply.result.value;
+  }
+  async activate() {
+    await this.send("Page.bringToFront");
+  }
+  async reload() {
+    await this.send("Page.reload");
   }
   async screenshot() {
     const result = await this.send("Page.captureScreenshot", { format: "png" });

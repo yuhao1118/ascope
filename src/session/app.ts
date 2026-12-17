@@ -1,3 +1,6 @@
+import { readLayout } from "../commands/files.js";
+import { layout } from "../advantagescope/layout.js";
+import { types, modes } from "../core/catalog.js";
 import fs from "node:fs";
 import path from "node:path";
 import { discover, identity, launchArgs, matchesLaunch, stateRoot } from "./platform.js";
@@ -48,7 +51,11 @@ function matches(owner: Owner, profile: string, current = identity(owner.pid)) {
 export async function windows(port: number, left: Remaining) {
   const entries: Target[] = await query(port, "list", left);
   const hubs = hubTargets(entries, port);
-  return { hubs, welcome: entries.some((e) => e.url?.endsWith("/betaWelcome.html")) };
+  return {
+    hubs,
+    satellites: hubTargets(entries, port, true),
+    welcome: entries.some((e) => e.url?.endsWith("/betaWelcome.html")),
+  };
 }
 export async function session(command: string, opts: Options, left: Remaining) {
   const name = String(opts.session ?? "default");
@@ -108,12 +115,49 @@ export async function session(command: string, opts: Options, left: Remaining) {
     )
       throw new Failure("SESSION_CONFLICT", "Application or assets differ. Use another --session.");
   }
+  if (start && opts.layout && (owner || fs.existsSync(profile)))
+    throw new Failure("SESSION_CONFLICT", "Use --layout only with a new --session NAME");
   if (start && !owner) {
     const exe = discover(appPath);
     const assets = opts.assets ? fs.realpathSync(String(opts.assets)) : undefined;
     if (assets && !fs.statSync(assets).isDirectory())
       throw new Failure("ASSETS", "Expected an assets directory", 7);
+    let initial;
+    if (opts.layout) {
+      initial = readLayout(String(opts.layout));
+      const inspected = layout({
+        command: "layout inspect",
+        words: [],
+        opts,
+        types,
+        modes,
+        settings: {},
+        prefixes: [],
+        timeout: 0,
+        layout: initial,
+      });
+      if (
+        "error" in inspected ||
+        initial.version !== version ||
+        initial.hubs.length + initial.satellites.length > 24 ||
+        [...initial.hubs, ...initial.satellites].some(
+          (v) =>
+            ![v.x, v.y, v.width, v.height].every(Number.isSafeInteger) ||
+            v.width < 100 ||
+            v.height < 100 ||
+            v.width > 16384 ||
+            v.height > 16384,
+        )
+      )
+        throw new Failure("INVALID_LAYOUT", "Expected a valid same-version layout with window bounds", 7);
+    }
     fs.mkdirSync(profile, { recursive: true, mode: 0o700 });
+    if (initial)
+      fs.writeFileSync(
+        path.join(profile, "state-" + version.replaceAll(".", "_") + ".json"),
+        JSON.stringify({ hubs: initial.hubs, satellites: initial.satellites }),
+        { flag: "wx", mode: 0o600 },
+      );
     const scratch = path.join(dir, "tmp");
     fs.mkdirSync(scratch, { recursive: true, mode: 0o700 });
     const prefs = path.join(profile, "prefs.json");
@@ -148,8 +192,12 @@ export async function session(command: string, opts: Options, left: Remaining) {
             browser = "ws://127.0.0.1:" + port + token;
             if ((await query(port, "version", left)).webSocketDebuggerUrl !== browser)
               connection("Unexpected browser endpoint");
-            const { hubs } = await windows(port, left);
-            if (hubs.length) {
+            const { hubs, satellites } = await windows(port, left);
+            if (
+              hubs.length &&
+              (!initial ||
+                (hubs.length === initial.hubs.length && satellites.length === initial.satellites.length))
+            ) {
               const client = await Client.connect(hubs[0], left);
               try {
                 if ((await client.call(probe))?.ready) break;
@@ -185,7 +233,7 @@ export async function session(command: string, opts: Options, left: Remaining) {
     connection("Session " + name + " is not running");
   }
   const port = owner?.port ?? Number(opts.port);
-  const { hubs, welcome } = await windows(port, left);
+  const { hubs, satellites, welcome } = await windows(port, left);
   const summary = {
     running: true,
     session: attached ? null : name,
@@ -194,6 +242,33 @@ export async function session(command: string, opts: Options, left: Remaining) {
     welcome,
     windows: hubs.map(({ id, title }) => ({ id, title })),
   };
+  if (command === "window list" && opts.all) {
+    const list = [];
+    for (const target of [...hubs, ...satellites]) {
+      const c = await Client.connect(target, left);
+      try {
+        const meta = await c.call(() => {
+          const w = window as any;
+          return {
+            x: w.screenX,
+            y: w.screenY,
+            width: w.outerWidth,
+            height: w.outerHeight,
+            linkedTabs: w.tabs?.activeSatellites,
+          };
+        });
+        list.push({
+          id: target.id,
+          kind: hubs.includes(target) ? "hub" : "satellite",
+          title: target.title,
+          ...meta,
+        });
+      } finally {
+        c.close();
+      }
+    }
+    return { ...summary, windows: list };
+  }
   if (command === "window list" || command === "app status") return summary;
   if (command === "doctor" || start) {
     const diagnostics = [];
@@ -216,5 +291,5 @@ export async function session(command: string, opts: Options, left: Remaining) {
       diagnostics,
     };
   }
-  return { hubs, port };
+  return { hubs, satellites, port, profile: owner?.profile };
 }
