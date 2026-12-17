@@ -27,3 +27,16 @@ CDP 只接受内部固定操作。用户的路径、字段和设置作为参数�
 ## 维护边界
 
 同一模块服务一个变化原因。入口负责串联阶段，具体规则用带意图的函数名，独立定义间留空行。注释说明跨进程限制、短暂覆盖、异步竞态和回滚条件。页面私有对象的动态类型止于适配层，跨层参数用显式类型。单元测试覆盖失败路径，隔离环境执行打包后的入口，桌面套件验证真实调用。
+
+## 常用修改路径
+
+| 任务 | 先看 | 再看 |
+| --- | --- | --- |
+| 新命令或新选项 | [命令目录](src/core/commands.ts)、[校验](src/core/validate.ts)、[帮助](src/core/help.ts) | [离线和会话入口](src/commands/run.ts)、[分发](src/commands/dispatch.ts) |
+| 新的页面操作 | [页面入口清单](src/advantagescope/operations.ts)、[请求](src/advantagescope/protocol.ts) | [构建](scripts/build.mjs)、[独立执行测试](test/renderer.test.mjs) |
+| 新增可绑定角色 | [原生类型映射](src/core/catalog.ts)、[控件与选项](src/advantagescope/view/schema.ts) | [绑定规则](src/advantagescope/view/bindings.ts)、[布局状态](src/advantagescope/layout/tab-state.ts) |
+| 修改视图事务 | [快照和草稿](src/advantagescope/view/draft.ts)、[编辑](src/advantagescope/view/edit.ts) | [提交与回滚](src/advantagescope/view.ts) |
+| 日志未就绪 | [源切换](src/commands/source.ts)、[状态](src/advantagescope/status.ts) | [字段加载](src/advantagescope/data/load.ts)、[批量采样](src/advantagescope/data/sample.ts) |
+| 连接和实例问题 | [身份](src/session/owner.ts)、[启动](src/session/launch.ts) | [目标发现](src/cdp/discovery.ts)、[协议](src/cdp/client.ts) |
+
+运行 `npm run build` 生成 Node 模块和独立页面函数。单独运行 tsc 只能得到前者。用 `npm run format` 整理源码和测试，CI 执行 `npm run format:check`。独立页面测试验证传输边界，真实应用中的私有接口由桌面测试验证。
