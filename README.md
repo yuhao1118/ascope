@@ -37,7 +37,7 @@ ascope update --enable
 - 只支持可验证的 npm 全局安装。使用当前 Node 配套的 npm，要求全局目录和命令入口匹配。只升级到更高且支持当前 Node、相同 CLI 协议和桌面版本的稳定版。准备阶段限制耗时，开始替换后会等待本地 npm 完成，可能超出超时预算。
 - 同步只更新由这套安装登记、内容未变的用户 Skill。即使 CLI 已是最新版也可运行 `ascope update` 补同步。结果中的 `skill` 为 `modified`、`unmanaged` 或 `missing` 时保留现状。对照 `ascope skill path`，备份定制内容，按需移走旧副本并重新安装。CLI 升级与 Skill 同步分别完成，后者失败不会回退 CLI。
 - 升级旧版时，先用同一 Node 的 `npm install -g ascope` 安装带更新功能的版本，再执行上面的两步。旧的 `--project DIR` 已移除。项目副本不会被扫描、改写或删除。请维护者检查原有项目副本，保留团队定制，避免加载同名 Skill。
-- 中断安装后先查 `ascope --version`。如果入口损坏，用相同 npm 前缀重装已知可用的确切版本。卸载前可先关闭更新，再运行 `npm uninstall -g ascope`。用户 Skill 和会话数据需要单独处理。
+- 中断安装后先查 `ascope --version`。如果之后报 `BUSY` 并指出 `replace.lock` 或 `update.lock`，先确认锁文件记录的 ascope 进程和它启动的 npm 安装进程都已退出，再移除报错指出的那个锁。只重装不会清锁。入口损坏时，用相同 npm 前缀重装已知可用的确切版本。卸载前可先关闭更新，再运行 `npm uninstall -g ascope`。用户 Skill 和会话数据需要单独处理。
 
 ### 临时使用和项目固定版本
 
@@ -197,7 +197,7 @@ ascope source disconnect
 
 贡献代码前请读[开发入口](https://github.com/yuhao1118/ascope/blob/main/AGENTS.md)，按[文档索引](https://github.com/yuhao1118/ascope/blob/main/docs/README.md)选择任务流程和验收方式。
 
-CI 在 Windows、Linux 和 macOS 构建并测试 CLI，离线安装打包产物，再比对安装后的 skill。桌面验收需要本机应用和日志。发布步骤见[发布指南](https://github.com/yuhao1118/ascope/blob/main/PUBLISHING.md)。
+CI 在 Windows、Linux 和 macOS 构建并测试 CLI，离线安装打包产物，再比对安装后的 skill。桌面验收需要本机应用和日志。发布步骤见[发布指南](https://github.com/yuhao1118/ascope/blob/main/docs/guidance/publishing.md)。
 
 ```sh
 npm ci

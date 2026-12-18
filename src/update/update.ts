@@ -19,19 +19,39 @@ function busy(file?: string): never {
     file ? "Update blocked by " + file : "A managed session is active",
     5,
     file
-      ? "Wait for the command to finish. Verify the recorded PID before removing a stale lock."
+      ? "Wait for the command to finish. After an interruption, confirm both ascope and its npm install have exited before removing the indicated lock."
       : "Retry after the managed session finishes",
     true,
   );
 }
 
+function sessionMayBeActive(file: string) {
+  let pid: number;
+  try {
+    pid = JSON.parse(fs.readFileSync(file, "utf8")).pid;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== "ENOENT";
+  }
+  if (!Number.isSafeInteger(pid) || pid <= 0) return true;
+
+  // Only ignore a session when the OS confirms its process exited.
+  // Leave the record for the session's own recovery path.
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== "ESRCH";
+  }
+}
+
 function requireIdle() {
   const active = fs.readdirSync(state).find((name) => /^(session-|reader-).*\.lock$/.test(name));
   if (active) busy(path.join(state, active));
+
   const sessions = path.join(state, "sessions");
   if (
     fs.existsSync(sessions) &&
-    fs.readdirSync(sessions).some((name) => fs.existsSync(path.join(sessions, name, "owner.json")))
+    fs.readdirSync(sessions).some((name) => sessionMayBeActive(path.join(sessions, name, "owner.json")))
   )
     busy();
 }
