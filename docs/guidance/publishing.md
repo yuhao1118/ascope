@@ -12,6 +12,7 @@ npm 分发同一版本的 CLI 和 Agent Skill；GitHub 保存源码和版本历�
 
 - 核对 `package.json`、`package-lock.json`、Skill 元数据和固定版本的示例。检查包名、MIT 许可证及 `repository.url`。
 - 按[验收矩阵](verification.md#安装包验证)验证打包和离线安装；涉及桌面行为时，按[桌面验证](verification.md#桌面验证)用已打包的 CLI 跑一次。CI 的实际步骤以 [ci.yml](../../.github/workflows/ci.yml) 为准。
+- 核对 `package.json` 的 `ascope.advantageScope` 与桌面协议一致。若 CLI、更新器或 Skill 登记格式不再向后兼容，递增 `ascope.protocol`，防止旧版自动安装。
 - 只发布验收过的 tarball。确认 `dist`、`skills`、README、包元数据和许可证都在包里，没有本地日志、凭据或开发文档。
 
 ## npm 首次发布
@@ -50,7 +51,6 @@ npm publish "$PKG" --access public --dry-run
 ```sh
 npm view "ascope@$VERSION" version
 npx "ascope@$VERSION" --version
-npx "ascope@$VERSION" skill install --project .
 ```
 
-检查 `.agents/skills/ascope` 和 npm 包页的源码及构建出处，并给对应的 Git 提交打版本标签。已发布的同名同版本不能覆盖；需要修正时递增版本。
+按[安装包验证](verification.md#安装包验证)检查临时用户目录里的完整 Skill，再核对 npm 包页的源码及构建出处，并给对应的 Git 提交打版本标签。已发布的同名同版本不能覆盖；需要修正时递增版本。

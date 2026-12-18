@@ -1,40 +1,116 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { Failure, type Options } from "../core/result.js";
+import { createHash } from "node:crypto";
+import { Failure } from "../core/result.js";
+import { bundled, manifest, readRecord, root, saveRecord } from "../update/state.js";
 
-const bundled = fileURLToPath(new URL("../../skills/ascope", import.meta.url));
+const receipt = "skill.json";
+type Receipt = { owner: string; version: string; digest: string; backup?: string };
 
-function sameTree(a: string, b: string): boolean {
-  const stat = fs.lstatSync(b);
-  if (stat.isSymbolicLink()) return false;
-  if (fs.statSync(a).isFile()) return stat.isFile() && fs.readFileSync(a).equals(fs.readFileSync(b));
-  if (!stat.isDirectory()) return false;
-  const entries = fs.readdirSync(a);
-  return (
-    JSON.stringify(entries.sort()) === JSON.stringify(fs.readdirSync(b).sort()) &&
-    entries.every((f) => sameTree(path.join(a, f), path.join(b, f)))
+function conflict(message: string): never {
+  throw new Failure(
+    "CONFLICT",
+    message,
+    7,
+    "Review the user skill and back up local edits before reinstalling.",
   );
 }
 
-export function skill(command: string, opts: Options) {
-  if (command === "skill path") return bundled;
-  let dir = path.resolve(opts.user ? os.homedir() : String(opts.project));
+// Hash paths, entry types and contents. Never follow a link into another tree.
+function digest(dir: string) {
+  const hash = createHash("sha256");
+  function visit(relative: string) {
+    const file = path.join(dir, relative);
+    const info = fs.lstatSync(file);
+    hash.update(JSON.stringify([relative, info.isDirectory()]));
+    if (info.isDirectory()) {
+      for (const name of fs.readdirSync(file).sort()) visit(path.join(relative, name));
+    } else if (info.isFile()) {
+      hash.update(createHash("sha256").update(fs.readFileSync(file)).digest());
+    } else conflict("Unsafe skill entry " + file);
+  }
+  visit("");
+  return hash.digest("hex");
+}
+
+function destination(create: boolean) {
+  let dir = os.homedir();
   for (const part of ["", ".agents", "skills", "ascope"]) {
     dir = path.join(dir, part);
     const info = fs.lstatSync(dir, { throwIfNoEntry: false });
-    if (info && (!info.isDirectory() || info.isSymbolicLink()))
-      throw new Failure("CONFLICT", "Unsafe destination " + dir, 7);
-    if (part === "ascope" && info) {
-      if (!sameTree(bundled, dir))
-        throw new Failure("CONFLICT", "An existing skill differs. Review " + dir, 7);
-      return { path: dir, installed: false, unchanged: true };
+    if (info && !info.isDirectory()) conflict("Unsafe destination " + dir);
+    if (!info && part !== "ascope") {
+      if (!create) return;
+      if (!part) conflict("Missing home directory");
+      fs.mkdirSync(dir, { mode: 0o700 });
     }
-    // Node 24 的 cpSync 会拒绝已存在的目标目录，只预建父目录。
-    if (!info && part && part !== "ascope") fs.mkdirSync(dir);
-    if (!info && !part) throw new Failure("FILE_ERROR", "Choose an existing project directory", 7);
   }
-  fs.cpSync(bundled, dir, { recursive: true, force: false, errorOnExist: true });
+  return dir;
+}
+
+function publish(dir: string, next: Receipt, previous?: Receipt) {
+  const staging = fs.mkdtempSync(path.join(dir, "../../.ascope-"));
+  const copy = path.join(staging, "new");
+  const backup = path.join(staging, "previous");
+  let preserve = false;
+  try {
+    fs.cpSync(bundled, copy, { recursive: true, force: false, errorOnExist: true });
+    if (digest(copy) !== next.digest) conflict("Incomplete skill copy");
+    if (previous) {
+      saveRecord(receipt, { ...previous, backup });
+      fs.renameSync(dir, backup);
+      if (digest(backup) !== previous.digest) conflict("Skill changed during update");
+    }
+    fs.renameSync(copy, dir);
+    saveRecord(receipt, next);
+  } catch (error) {
+    preserve = fs.existsSync(backup);
+    if (previous && !fs.existsSync(dir) && preserve) {
+      fs.renameSync(backup, dir);
+      preserve = false;
+      saveRecord(receipt, previous);
+    }
+    if (preserve) conflict("Skill backup retained at " + backup);
+    throw error;
+  } finally {
+    if (!preserve) fs.rmSync(staging, { recursive: true, force: true });
+  }
+}
+
+function source(): Receipt {
+  if (!fs.lstatSync(path.join(bundled, "SKILL.md")).isFile()) conflict("Missing bundled skill");
+  return { owner: root, version: manifest().version, digest: digest(bundled) };
+}
+
+export function installSkill() {
+  const dir = destination(true)!;
+  const next = source();
+  const previous = readRecord<Receipt>(receipt);
+  if (previous?.backup && fs.existsSync(previous.backup)) conflict("Review backup at " + previous.backup);
+  if (fs.existsSync(dir)) {
+    if (digest(dir) !== next.digest) conflict("An existing skill differs. Review " + dir);
+    if (previous && previous.owner !== root) conflict("Skill managed by another installation");
+    saveRecord(receipt, next);
+    return { path: dir, installed: false, unchanged: true };
+  }
+  publish(dir, next);
   return { path: dir, installed: true };
+}
+
+// Only an explicit install may create or adopt a user skill.
+export function syncSkill() {
+  const previous = readRecord<Receipt>(receipt);
+  if (!previous || previous.owner !== root) return "unmanaged";
+  if (previous.backup && fs.existsSync(previous.backup)) conflict("Review backup at " + previous.backup);
+  const dir = destination(false);
+  if (!dir || !fs.existsSync(dir)) return "missing";
+  if (digest(dir) !== previous.digest) return "modified";
+  const next = source();
+  if (next.digest === previous.digest) {
+    if (next.version !== previous.version) saveRecord(receipt, next);
+    return "current";
+  }
+  publish(dir, next, previous);
+  return "updated";
 }

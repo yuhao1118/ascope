@@ -8,7 +8,6 @@ import { Client } from "../dist/cdp/client.js";
 import { hubTargets, select } from "../dist/cdp/discovery.js";
 import { clock } from "../dist/core/result.js";
 import { data } from "../dist/advantagescope/data.js";
-import { skill } from "../dist/commands/skill.js";
 import { save, readLog, readLayout } from "../dist/commands/files.js";
 import { stateRoot } from "../dist/session/platform.js";
 import { layout } from "../dist/advantagescope/layout.js";
@@ -148,15 +147,35 @@ test("layout rejects incompatible window set before applying", (t) => {
 });
 
 test("skill is idempotent, avoids collisions and symlinks", () => {
-  const install = (project) => skill("skill install", { project });
-  const dest = install(temp);
-  assert.ok(install(temp).unchanged);
+  const install = (home, ...args) => {
+    const env = { ...process.env, HOME: home, USERPROFILE: home, LOCALAPPDATA: home, XDG_STATE_HOME: home };
+    const res = spawnSync(process.execPath, ["dist/cli.js", "skill", "install", "--json", ...args], {
+      env,
+      encoding: "utf8",
+    });
+    assert.equal(res.stderr, "");
+    return JSON.parse(res.stdout);
+  };
+  const project = path.join(temp, "project");
+  fs.mkdirSync(project);
+  for (const args of [
+    ["--project", project],
+    ["--user", "--project", project],
+  ]) {
+    const rejected = install(temp, ...args);
+    assert.equal(rejected.error.code, "USAGE");
+    assert.match(rejected.error.message, /ascope skill install/);
+    for (const home of [temp, project]) assert.equal(fs.existsSync(path.join(home, ".agents")), false);
+  }
+  const dest = install(temp).data;
+  assert.equal(dest.path, path.join(temp, ".agents", "skills", "ascope"));
+  assert.ok(install(temp, "--user").data.unchanged);
   fs.writeFileSync(path.join(dest.path, "SKILL.md"), "user");
-  assert.throws(() => install(temp), { code: "CONFLICT" });
+  assert.equal(install(temp).error.code, "CONFLICT");
   const nested = path.join(temp, "second");
   fs.mkdirSync(nested);
   fs.symlinkSync(dest.path, path.join(nested, ".agents"), "junction");
-  assert.throws(() => install(nested), { code: "CONFLICT" });
+  assert.equal(install(nested).error.code, "CONFLICT");
 });
 
 test("file header, layout parse and write protection", () => {

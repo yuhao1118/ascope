@@ -8,19 +8,40 @@ ascope 支持 Windows、Linux 和 macOS，随 CLI 提供 Agent Skill。
 
 ## 安装
 
-### 通过 npm 使用
+### 给编程助手安装
 
-安装好 Node.js 和 AdvantageScope 桌面应用后，可以直接用 `npx` 运行 [ascope](https://www.npmjs.com/package/ascope)。首次运行需要连接 npm。
+准备 Node.js 22.15 或更高版本和 AdvantageScope 桌面应用。每位队员在自己的电脑上执行一次。
 
 ```sh
-npx ascope@latest --version
-npx ascope@latest doctor --json
-npx ascope@latest skill install --user
+npm install -g ascope
+ascope skill install
+ascope update --enable
 ```
 
-如果只想给当前项目安装 Skill，在项目根目录运行 `npx ascope@latest skill install --project .`。安装后，Skill 会保留在所选目录中。后续示例里的 `ascope` 可以替换为 `npx ascope@latest`。
+前两步安装全局 CLI 和当前用户的完整 Skill。第三步可选，开启后允许 ascope 从 npm 公共源下载并安装兼容的稳定版。仅安装 npm 包不会修改 agent 配置或开启更新。
 
-经常使用时可运行 `npm install -g ascope` 全局安装。团队项目可用 `npm install -D --save-exact ascope@latest` 固定版本，再用 `npx ascope` 运行项目内的 CLI。
+`ascope skill install` 和 `ascope skill install --user` 都写入 `~/.agents/skills/ascope/`。安装后按客户端要求刷新 Skill 或重启会话。`ascope skill path` 显示当前包内的源目录。
+
+### 更新
+
+| 命令 | 行为 |
+| --- | --- |
+| `ascope update --check` | 查询 npm 的 latest，检查版本与兼容性，不安装 |
+| `ascope update` | 立即尝试升级，并同步已登记的用户 Skill。保持自动更新开关不变 |
+| `ascope update --enable` | 为当前全局安装开启自动更新，并立即尝试一次 |
+| `ascope update --disable` | 关闭自动检查，保留已安装的版本 |
+
+开启后，`ascope doctor` 和 `ascope doctor --json` 在诊断前检查更新。成功后 6 小时内复用结果，网络失败后 15 分钟内跳过检查。其他业务命令不触发升级。受管会话或其他桌面操作进行中时推迟升级。自动检查失败仍继续诊断。JSON 成功时可查看 `data.update`，例如 `status` 为 `updated`、`cached`、`deferred` 或 `failed`。用 `ascope --version` 确认实际版本。
+
+- 设置 `ASCOPE_AUTO_UPDATE=0` 可临时跳过自动更新。CI、外接端口、短于约 3 秒的超时预算和离线模式也会跳过。显式离线可用 `ASCOPE_OFFLINE=1` 或 `npm_config_offline=true`。
+- 只支持可验证的 npm 全局安装。使用当前 Node 配套的 npm，要求全局目录和命令入口匹配。只升级到更高且支持当前 Node、相同 CLI 协议和桌面版本的稳定版。准备阶段限制耗时，开始替换后会等待本地 npm 完成，可能超出超时预算。
+- 同步只更新由这套安装登记、内容未变的用户 Skill。即使 CLI 已是最新版也可运行 `ascope update` 补同步。结果中的 `skill` 为 `modified`、`unmanaged` 或 `missing` 时保留现状。对照 `ascope skill path`，备份定制内容，按需移走旧副本并重新安装。CLI 升级与 Skill 同步分别完成，后者失败不会回退 CLI。
+- 升级旧版时，先用同一 Node 的 `npm install -g ascope` 安装带更新功能的版本，再执行上面的两步。旧的 `--project DIR` 已移除。项目副本不会被扫描、改写或删除。请维护者检查原有项目副本，保留团队定制，避免加载同名 Skill。
+- 中断安装后先查 `ascope --version`。如果之后报 `BUSY` 并指出 `replace.lock` 或 `update.lock`，先确认锁文件记录的 ascope 进程和它启动的 npm 安装进程都已退出，再移除报错指出的那个锁。只重装不会清锁。入口损坏时，用相同 npm 前缀重装已知可用的确切版本。卸载前可先关闭更新，再运行 `npm uninstall -g ascope`。用户 Skill 和会话数据需要单独处理。
+
+### 临时使用和项目固定版本
+
+可用 `npx ascope@latest doctor --json` 临时运行 [ascope](https://www.npmjs.com/package/ascope)。团队可用 `npm install -D --save-exact ascope@latest` 固定项目版本，再用 `npx ascope` 运行。项目依赖、npx 缓存和源码检出不参与自动升级。
 
 ### 本地或离线安装
 
@@ -28,20 +49,12 @@ npx ascope@latest skill install --user
 
 ```sh
 npm install -g ./ascope-0.2.0.tgz
+ascope update --disable
 ascope --version
 ascope doctor --json
 ```
 
-如需直接试用本地包，执行 `npx --offline --yes --package="$PWD/ascope-0.2.0.tgz" ascope --version`。只装到当前项目可执行 `npm install -D ./ascope-0.2.0.tgz`，后续将 `ascope` 换成 `./node_modules/.bin/ascope`。安装 CLI 不会自动修改 agent 配置。按需选择一种 skill 安装范围。
-
-| 目的 | 命令 |
-| --- | --- |
-| 当前项目 | `ascope skill install --project .` |
-| 当前用户 | `ascope skill install --user` |
-| 查看包内 skill 源目录 | `ascope skill path` |
-| 已有源码并使用 skills 工具 | 在目标项目执行 `npx skills add /path/to/ascope --skill ascope -a codex` |
-
-安装目标在所选根目录下的 `.agents/skills/ascope`，按客户端要求刷新技能或重启会话。重装时相同内容直接复用，检测到不同内容会保留现有版本。更新时先比较、备份或移走旧目录，再安装同版 skill。卸载用 `npm uninstall -g ascope` 或项目内 `npm uninstall ascope`。单独检查并移走已安装的 skill 和不再需要的托管会话数据。
+如需直接试用本地包，执行 `npx --offline --yes --package="$PWD/ascope-0.2.0.tgz" ascope --version`。只装到当前项目可执行 `npm install -D ./ascope-0.2.0.tgz`，后续将 `ascope` 换成 `./node_modules/.bin/ascope`。全局安装本地包后，若需要保持离线版本，请关闭该安装路径上的自动更新。
 
 ## 找到应用
 

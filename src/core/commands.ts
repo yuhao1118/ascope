@@ -130,13 +130,14 @@ export const commands: Record<string, Signature> = {
   "window list": ["", "all", "List Hub window IDs"],
 
   "skill path": ["", "", "Print bundled skill directory"],
-  "skill install": ["", "user project", "Copy skill to --user or --project DIR"],
+  "skill install": ["", "user", "Install the bundled skill for the current user"],
+  update: ["", "check enable disable", "Update global npm CLI and managed user skill"],
 };
 
 export const globals = "session port timeout window json help version".split(" ");
 
 export const flags = new Set(
-  "interactive reset dry-run all-windows filtered relative include-generated clear all confirm user json absolute overwrite help version".split(
+  "interactive reset dry-run all-windows filtered relative include-generated clear all confirm user check enable disable json absolute overwrite help version".split(
     " ",
   ),
 );

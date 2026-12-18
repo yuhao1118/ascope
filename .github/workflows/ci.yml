@@ -73,7 +73,7 @@ jobs:
           diff LICENSE "$client/node_modules/ascope/LICENSE"
           bin="$client/node_modules/.bin/ascope"
           test "$("$bin" --version)" = "$(node -p 'require("./package.json").version')"
-          "$bin" skill install --project "$client"
+          node scripts/check-skill.mjs "$client"
           diff -r skills/ascope "$client/.agents/skills/ascope"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: matrix.os == 'ubuntu-latest' && matrix.node == '24.x'

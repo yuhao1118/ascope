@@ -7,7 +7,9 @@ metadata:
 
 # 用 ascope 操作 AdvantageScope
 
-先确认 `ascope --version` 和 `ascope doctor --json`。项目本地安装可用 `node_modules/.bin/ascope`。使用 npm 版时，可将每条命令中的 `ascope` 换成 `npx ascope@0.2.0`。安装 skill 不会全局安装 CLI。命令缺失时检查项目依赖与 PATH，避免下载同名未知包。适用于 Windows、Linux 和 macOS。需要 Node >=22.15 和完整的 AdvantageScope 27.0.0-alpha-6 桌面应用。版本不匹配时查已装 CLI 的 `--help`，提示从同一包重新安装配套 skill。
+先运行 `ascope doctor --json`，再用 `ascope --version` 核对生效版本。已开启自动更新的全局 CLI 会在诊断前检查更新。若本次更新成功或版本与本文不同，按需用 `ascope skill path --json` 读取当前包内的 SKILL.md 和 references，命令以当前 `--help` 为准。更新状态见可选的 `data.update`。更新失败时按诊断结果继续，不要自动重试、开启更新或覆盖本地修改。
+
+优先遵守项目固定的 CLI 版本，可用 `node_modules/.bin/ascope` 或 `npx ascope@0.2.0` 替代示例的 `ascope`。命令缺失时检查项目依赖与 PATH，避免下载同名未知包。适用于 Windows、Linux 和 macOS。需要 Node >=22.15 和完整的 AdvantageScope 27.0.0-alpha-6 桌面应用。
 
 ## 选择目标
 
