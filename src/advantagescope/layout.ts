@@ -16,7 +16,7 @@ function equal(a: any, b: any): boolean {
   );
 }
 
-// 原生恢复可能先写入部分控件。预检全部通过后才发送消息，写后重新抓取快照验证。
+// Native restore can partially update controls. Validate everything first, then take a fresh snapshot to verify the result.
 export function layout({ command, layout: input, opts = {}, types }: Request, n: any = {}) {
   const inspect = command === "layout inspect",
     save = command === "layout save";

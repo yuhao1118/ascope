@@ -1,26 +1,28 @@
-# 验收计划 · r1
+# Verification plan · r1
 
-本表是待执行计划。调研中的直接 CDP 调用不能代替 CLI 验收。基线为 macOS arm64、Node 22.23.2 和 WPILib AdvantageScope 27.0.0-alpha-6。使用独立会话和临时输出目录，真实日志原地只读，缺少样例时在报告标明。
+These checks were planned for macOS arm64, Node.js 22.23.2, and WPILib AdvantageScope 27.0.0-alpha-6. Direct CDP research cannot replace CLI verification. Use independent sessions and temporary output directories. Read original logs in place without modifying them and record missing fixtures in the report.
 
-## 按需求验收
+## Requirements
 
-| ID | 操作 | 判定 |
+| ID | Procedure | Expected result |
 | --- | --- | --- |
-| FR-01 | doctor 分别传有效、缺二进制和不存在路径。连续 start 两次，另开命名会话，分别 stop。用替身模拟 PID 复用、损坏记录和端口被替换。 | 路径诊断可执行。默认会话复用，其他会话不受影响。监听只在回环，进程和端口按归属释放。外接及过期身份拒绝结束。 |
-| FR-02 | 在 Welcome 与 Hub 共存时 list、snapshot。多 Hub、无 Hub、非应用页面、断开的 WS、未知版本用协议夹具复现。 | 只选匹配 Hub，多 Hub 无 ID 报歧义。未知版本给兼容性诊断，写入前失败。 |
-| FR-03 | 打开同一日志两次，切到调研中的 _replayed 文件再切回。试损坏文件和带空格、中文、引号的路径。再用回环 NT4 临时服务运行 source sim、停止服务。 | 确认换源及新时间范围，旧数据不算成功。实时钟与字段实际变化，断线、搜索超时可识别，未向服务写入。 |
-| FR-04 | 对调研中的 12 月 2 日日志执行 spec 示例。原始键应为 452。查询 Auto/Result 的相对 2、30、70 秒和绝对 2208250 秒。区间 0–90、0–10 和 30–40 秒。 | 依次为 NO_SAMPLE、SUCCESS、CANCELLED、SUCCESS。区间各 2、0、0 条。核对两条原始时间，误差 ≤1 微秒。首次未激活字段也可读，结构展开不改变原始数量。 |
-| FR-04 | 测字段不存在、空值、false、0、空数组、未解码、截断、异常大值，加载中途换源或断开。外接模式读未激活键。 | 不误用未来样本，不把空值当缺失。正常及可恢复失败都清理临时标签，原选中项、原 UUID 顺序一致。无法确认清理时报告。外接无自动新增页。 |
-| FR-05 | seek 30，play --speed 2，轮询 time status，pause 后间隔读取，设 range 10 40，试越界、末尾播放、负速度和离线 follow。 | 游标按倍率增长，暂停值稳定，范围可回读。实时 follow 生效，非法操作不改变状态。 |
-| FR-06 | 依次添加四类标签，在中间插入同名页，按 ID 选中、改名及关闭。试旧 ID 和文档页。 | 目标与回读一致，位置变化不误选，非法操作显式失败。 |
-| FR-07 | 表格列、曲线左右轴、离散项、2D robot、3D Axes + KitBot 用实际应用验证，重复绑定、隐藏、恢复、移除。用包含相应字段的日志和自定义模型验证 component、vision、game-piece。 | 视图状态及截图符合源字段，组件与视觉项紧跟正确父项。缺少模型、错误类型、无效 variant、过期 ID 先拒绝。缺资产场景用合成夹具测逻辑，报告注明未验证的画面。 |
-| FR-08 | 保存布局，变更选中页及绑定后加载，比较语义状态。试旧 4.1.0、多 Hub、坏 JSON、已有输出和无权限目录。捕获 3D PNG。 | 只恢复指定 Hub，不改变源文件。错误前后对比原布局，回滚失败显式报告。截图可打开、尺寸非零、画面可见正确模型。 |
-| FR-09 | 对成功、参数错误、无连接、能力不足、数据错误、超时及文件失败断言退出码。测试并发写、含换行及引号的键、页面抛错、断线。 | JSON 可一次解析，stdout 无杂讯，stderr 不打印原始连接信息。无重复写入或执行输入内容。 |
-| FR-10 | 检查 tarball 清单及下方离线安装流程。在临时 HOME 下分别测试 --user 和 --project，重装、同名冲突和符号链接路径。 | CLI、skill、帮助和必要参考均能从包中读取，无日志、上游源码、运行记录或私有配置。安装 CLI 无隐式副作用，skill 安装不覆盖用户内容。 |
+| FR-01 | Run `doctor` with valid, missing-binary, and nonexistent paths. Start twice, open a named session, and stop each. Simulate PID reuse, corrupted records, and replaced ports. | Actionable path diagnostics. The default session is reused and others stay intact. Only loopback listens. Release processes and ports by ownership. Refuse to stop attached instances or stale identities. |
+| FR-02 | List and snapshot with Welcome and Hub together. Use protocol fixtures for multiple Hubs, no Hub, unrelated pages, dropped WebSockets, and unknown versions. | Select matching Hubs only. Report ambiguity without an ID. Diagnose unknown versions before writes. |
+| FR-03 | Open the same log twice. Switch to the research `_replayed` file and back. Test corruption and paths with spaces, Chinese characters, and quotes. Run `source sim` with a temporary loopback NT4 server and stop it. | Verify source replacement and the new range. Reject stale data. Observe actual live clock and field changes. Identify disconnects and search timeouts. No server writes. |
+| FR-04 | Run the spec examples on the December 2 log with 452 original fields. Query Auto/Result at relative 2, 30, and 70 seconds and absolute 2208250. Query intervals 0–90, 0–10, and 30–40 seconds. | Expect `NO_SAMPLE`, `SUCCESS`, `CANCELLED`, and `SUCCESS`, then 2, 0, and 0 changes respectively. Verify both original timestamps within 1 microsecond. Read initially inactive fields. Expanding structures preserves the original count. |
+| FR-04 | Test missing fields, null, false, zero, empty arrays, undecoded fields, truncation, oversized values, and a mid-load source change or disconnect. Read an inactive key while attached. | Never return a future sample or confuse empty and missing values. Clean temporary tabs after success and recoverable failure. Preserve selection and UUID order. Report uncertain cleanup. No automatic tabs in attached mode. |
+| FR-05 | Seek to 30, play at `--speed 2`, poll `time status`, pause and reread after a delay, set `range 10 40`, then test out-of-bounds times, end playback, negative speed, and offline follow. | Cursor advances at the requested speed and holds after pause. Verify range and live follow. Invalid actions preserve state. |
+| FR-06 | Add all four tab types, insert a duplicate name in the middle, then select, rename, and close by ID. Try an old ID and Documentation. | Readback matches the target regardless of position changes. Invalid operations fail explicitly. |
+| FR-07 | Use a real app for table columns, left and right graph axes, discrete entries, 2D robot, and 3D Axes with KitBot. Repeat binds, hide, show, and remove. Test component, vision, and game-piece with suitable logs and models. | State and screenshot match source fields. Components and vision entries follow the correct parent. Reject missing models, wrong types, invalid variants, and stale IDs before writes. Use synthetic fixtures for missing assets and record unverified visuals. |
+| FR-08 | Save a layout, change the selection and bindings, reload, and compare semantic state. Test 4.1.0, multiple Hubs, bad JSON, existing output, and a directory without write permission. Capture a 3D PNG. | Restore only the target Hub and leave source files unchanged. Compare layouts around failures. Report failed rollback. Verify readable, nonzero images showing the right model. |
+| FR-09 | Assert exit codes for success, usage, connection, capability, data, timeout, and file errors. Test concurrent writes, keys with newlines and quotes, page exceptions, and disconnects. | Parse JSON once. No stray stdout, raw connection details on stderr, repeated writes, or execution of input data. |
+| FR-10 | Inspect the tarball and run the offline install below. Test `--user` and `--project` under a temporary HOME, reinstalls, name conflicts, and symlinks. | The package supplies the CLI, Skill, help, and references. Exclude logs, upstream source, run records, and private settings. CLI installation has no implicit side effects. Skill installation preserves user content. |
 
-## 计划命令
+## Planned commands
 
-Node 22 环境，在 ascope 根目录执行。桌面测试使用 `ASCOPE_APP` 和 `ASCOPE_LOG` 指定已确认的独立程序与本地样例。默认测试不启动 GUI。
+This historical plan targets ascope 0.1.0. For current installation instructions, see the [README](../../README.md#coding-agents).
+
+Run from the repository root with Node.js 22. Set `ASCOPE_APP` and `ASCOPE_LOG` to the verified isolated installation and local fixture. Ordinary tests leave the GUI closed.
 
 ```sh
 npm ci
@@ -39,6 +41,6 @@ BIN="$DEST/client/node_modules/.bin/ascope"
 "$BIN" doctor --app "$ASCOPE_APP" --json
 ```
 
-另在临时全局 prefix 验证 bin 入口。用 skill-creator 的 quick_validate.py 校验清单，再以安装产物走完[示例](spec.md)和一次连接失败恢复。确认 skill 引用的每条命令与当前帮助一致，明确区分受管和外接实例。验收结束检查临时应用、端口及测试服务已结束，检查原机器人仓库无改动。
+Also verify the executable in a temporary global prefix. Validate the manifest with skill-creator's `quick_validate.py`. Run the [example](spec.md) and a connection failure recovery against the installed package. Check every Skill command against the relevant help and distinguish managed and attached instances. Confirm that temporary apps, ports, and test services are closed and the original robot repository is unchanged.
 
-不要求运行实车、部署、刷写或启用机器人。Windows/Linux、其他 AdvantageScope 版本、真实 FRC SIM/REPLAY 运行及公开 npm 安装均需单独记录，不用桌面夹具结果代替。
+No robot operation, deployment, flashing, or enabling is required. Record Windows/Linux, other AdvantageScope versions, real FRC SIM/REPLAY execution, and public npm installation separately. Desktop fixtures alone cannot establish those results.

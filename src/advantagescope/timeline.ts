@@ -20,7 +20,7 @@ export function time() {
   };
 }
 
-// 所有写入先换算到日志的绝对时间。播放、跟随和静态选择使用不同的原生模式。
+// Convert time inputs to absolute log time. Playback, live follow and static selection use distinct native modes.
 export function timeline({ command, words, opts }: Request, native: any) {
   const w = window as any,
     s = w.selection;

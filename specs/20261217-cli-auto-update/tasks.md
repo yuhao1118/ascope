@@ -1,6 +1,6 @@
-# 实施任务
+# Implementation tasks
 
-- [x] A1 统一用户安装入口，登记并验证完整 Skill。
-- [x] A2 移除项目安装，更新帮助、迁移文档、发布流程与三平台 CI。
-- [x] A3 实现显式更新和用户 Skill 同步，验证本地修改保护和失败恢复。
-- [x] A4 接入可关闭的自动更新，验证并发、兼容性、离线和打包路径，记录实际结果。
+- [x] A1 Consolidate user installation, register the full Skill, and verify it.
+- [x] A2 Remove project installation. Update help, migration docs, publishing, and three-platform CI.
+- [x] A3 Implement explicit updates and user Skill sync. Verify protection of local edits and recovery after failure.
+- [x] A4 Add optional automatic updates. Verify concurrency, compatibility, offline behavior, and package paths. Record actual results.

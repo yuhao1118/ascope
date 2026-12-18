@@ -5,7 +5,7 @@ export const positive = (v: any) => Number.isFinite(v) && v > 0;
 export const vector = (v: any, len: number) =>
   Array.isArray(v) && v.length === len && v.every(Number.isFinite);
 
-// 部分图层只能附着在前一个父项下。孤立的子项会破坏原生 SourceList 的恢复。
+// Some layers need a preceding parent. Orphaned children break native SourceList restoration.
 export const list = (items: any, allowed: string[]) => {
   let parent = "";
   return (

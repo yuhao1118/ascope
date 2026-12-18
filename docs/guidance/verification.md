@@ -1,16 +1,16 @@
-# 验收矩阵
+# Verification matrix
 
-按变更选择所有相关行。记录基线、实际运行的 Node、平台、应用版本和测试对象。未执行的项目写明原因。
+Use every row that applies. Record the baseline, actual Node.js version, platform, app version, and build under test. Explain any checks you skipped.
 
-| 改动 | 最小证据 |
+| Change | Minimum evidence |
 | --- | --- |
-| 文档与导航 | 相对链接目标、示例命令与帮助一致、diff 无多余文件 |
-| TypeScript 或 CLI 契约 | 干净构建和普通测试，成功及失败示例的 JSON、stderr 与退出码 |
-| 会话、CDP、页面行为 | 加跑隔离桌面套件，记录目标选取、版本、恢复结果和失败后的会话清理 |
-| Skill、打包或安装 | 临时目录离线安装 tarball，检查版本、帮助、许可证和安装后的 Skill 文件 |
-| 实时数据 | 区分模拟、回环和真实设备，记录连接及断开。未获授权只验证隔离环境 |
+| Documentation and navigation | Check relative links, compare examples with help, and inspect the diff for unrelated files. |
+| TypeScript or CLI contract | Run a clean build and ordinary tests. Check JSON, stderr, and exit codes for successful and failing commands. |
+| Sessions, CDP, or renderer behavior | Also run the isolated desktop suite. Record target selection, version, recovery, and session cleanup after failures. |
+| Skill, packaging, or installation | Install the tarball offline in a temporary directory. Verify version, help, license, and installed Skill files. |
+| Live data | Distinguish simulation, loopback, and real devices. Record connection and disconnection. Without permission, test only isolated environments. |
 
-## 普通测试
+## Ordinary tests
 
 ```sh
 npm ci
@@ -20,11 +20,11 @@ node dist/cli.js --help
 node dist/cli.js --version
 ```
 
-测试读取 dist。改过源码后重新构建。跨平台 CI 的实际步骤以 [ci.yml](../../.github/workflows/ci.yml) 为准。
+Tests read `dist/`. Rebuild after source changes. See [ci.yml](../../.github/workflows/ci.yml) for the exact cross-platform CI steps.
 
-## 安装包验证
+## Package checks
 
-以下示例使用 Bash 或 Git Bash。在临时路径安装，避免调用系统全局 ascope。
+Use Bash or Git Bash. Install into a temporary prefix to exercise the packaged CLI independently of any global ascope installation.
 
 ```sh
 set -eu
@@ -39,12 +39,12 @@ diff LICENSE "$client/node_modules/ascope/LICENSE"
 diff -r skills/ascope "$client/.agents/skills/ascope"
 ```
 
-## 桌面验证
+## Desktop checks
 
-配置可执行文件 ASCOPE_APP 和已知样本 ASCOPE_LOG，夹具条件见 [README](../../README.md)。先运行 `npm run test:desktop`。涉及分发时再用上一步的临时路径运行以下命令。
+Set `ASCOPE_APP` to the app path and `ASCOPE_LOG` to the known fixture described in the [README](../../README.md#contributing). Run `npm run test:desktop` first. For distribution changes, also test the installed package in the same shell using the temporary prefix above.
 
 ```sh
 ASCOPE_BIN="$client/node_modules/ascope/dist/cli.js" npm run test:desktop
 ```
 
-检查测试创建的实例已退出。保留必要的本地截图或布局供复查。普通测试中的模拟对象不能证明真实应用兼容，桌面打开日志也不能证明实车链路已验证。
+Confirm that the test instance exited. Keep any necessary screenshots and layouts locally for review. Mocks cannot establish desktop compatibility. Opening a local log provides no evidence about a real robot connection.

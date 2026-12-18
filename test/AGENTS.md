@@ -1,7 +1,7 @@
-# 测试维护
+# Test guidelines
 
-按 [验收矩阵](../docs/guidance/verification.md) 选择测试。普通测试使用 node:test 和构建产物，保持离线可运行。桌面测试单独放在 desktop.mjs，需要真实应用和明确样本。
+Choose checks from the [verification matrix](../docs/guidance/verification.md). Keep ordinary tests offline using `node:test` and the build output. Desktop tests live in `desktop.mjs` and require a real installation and a known fixture.
 
-- 缺陷先复现，再补回归断言。公共命令覆盖成功和失败，断言可观察状态、退出码和错误字段。
-- 用临时目录隔离用户配置、会话和安装目录。用测试清理钩子释放资源，不能结束用户已有进程。
-- 跨平台用 Node 路径 API 和 process.execPath。日志、截图、临时包及含私人路径的输出留在本地。
+- Reproduce bugs before adding regression assertions. Cover success and failure for public commands. Check observable state, exit codes, and error fields.
+- Isolate user settings, sessions, and installations in temporary directories. Release resources with test cleanup hooks. Never terminate a pre-existing user process.
+- Use Node path APIs and `process.execPath` across platforms. Keep logs, screenshots, temporary packages, and output containing private paths local.

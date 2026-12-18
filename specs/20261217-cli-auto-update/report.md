@@ -1,18 +1,18 @@
-# r3 验收报告
+# r3 verification report
 
-2026-12-17，基线 main d9e3f61。macOS arm64，Node 22.23.2，npm 10.9.8。测试使用临时用户目录和 npm 前缀，无需运行系统全局 ascope。
+2026-12-17 · Baseline `main` at `d9e3f61` · macOS arm64, Node.js 22.23.2, npm 10.9.8. Tests used temporary user directories and npm prefixes without invoking the system-wide ascope installation.
 
-- `npm ci --no-audit --no-fund`、`npm run format:check`、`npm run build`、`npm test` 通过，39 项普通测试全部通过。
-- A1/A2 通过 `npm pack` 生成包，在隔离目录执行离线安装，核对 --version、帮助、LICENSE、用户 Skill 全目录。旧 --project 的两种写法均拒绝执行，未在用户和项目写入副本。脚本检查临时主目录后执行无参数安装。
-- A3 用当前代码生成标为 0.1.0 和 0.2.0 的两份夹具包。替换测试进程的 fetch，配套真实 npm 在含空格的临时全局前缀中完成升级。验证 --check 不安装、源目录与项目及 npx 布局拒绝写入、错误前缀和摘要失败、用户新增或删除文件、其他归属、整份删除和补同步。注入 Skill 目录重命名失败后原副本恢复，CLI 保持新版，第二次更新补齐 Skill。
-- A4 用非交互 doctor 验证启用、缓存、退避、断网、跳过 CI 与离线环境、禁用和自动升级。用锁及会话记录夹具验证忙时保护。源码构建与离线安装包分别运行 `npm run test:desktop`，AdvantageScope WPILib 27.0.0-alpha-6 和 README 的 452 字段日志通过会话、数据、时间、窗口、视图及布局断言，测试实例均已停止。
+- `npm ci --no-audit --no-fund`, `npm run format:check`, `npm run build`, and `npm test` passed. All 39 ordinary tests passed.
+- A1/A2 Used `npm pack` and installed offline in isolation. Verified `--version`, help, `LICENSE`, and the entire user Skill directory. Both forms of the old `--project` invocation were rejected without writing user or project copies. The script verified the temporary home before running installation with no arguments.
+- A3 Built fixture packages labeled 0.1.0 and 0.2.0 from the current code. Replaced `fetch` in the test process and used real npm to upgrade in a temporary global prefix containing spaces. Verified that `--check` did not install and source, project, and npx layouts rejected writes. Covered wrong prefix, digest failure, user-added and deleted files, other owners, whole-directory deletion, and catch-up sync. Injecting a Skill directory rename failure restored the original copy and left the upgraded CLI in place. A second update finished the Skill sync.
+- A4 Used noninteractive `doctor` to verify enabling, caching, backoff, network loss, CI and offline skips, disabling, and automatic upgrades. Lock and session fixtures exercised busy guards. Both the source build and offline-installed package passed `npm run test:desktop` against AdvantageScope WPILib 27.0.0-alpha-6 and the README's 452-field log. Assertions covered sessions, data, time, windows, views, and layouts. Both test instances stopped.
 
-## CI 复核
+## CI follow-up
 
-首轮 macOS 与 Ubuntu 通过。Windows 的更新测试均通过，原有进程身份检查在 6.47 秒后报 CONNECTION。为避免多轮 npm 打包安装和 PowerShell 进程检查同时争用资源，按文件串行运行普通测试。保留身份判定、断言和超时限制。日志中没有保留底层 PowerShell 错误，无法确认是否为资源争用。
+The first macOS and Ubuntu runs passed. All update tests passed on Windows, but the existing process identity check reported `CONNECTION` after 6.47 seconds. Ordinary test files were serialized to avoid simultaneous npm packaging, installation, and PowerShell process checks competing for resources. Identity rules, assertions, and timeouts stayed intact. Logs did not retain the underlying PowerShell error, so resource contention remains unconfirmed.
 
-## 边界
+## Limits
 
-- 未在真实 npm 发布或升级用户安装，未连接实车。Windows、Linux 的普通测试交给 CI，未验证其图形桌面。
-- 更新使用 npm 原地替换。准备阶段有超时预算，实际写入时等待 npm 结束。未模拟写到一半断电，无法保证全局安装原子回滚。外部 npm 操作及启动器文件被替换瞬间的新进程不受进程内协调保护。
-- 只刷新已登记、未改动的用户副本。当前 agent 会话可能已载入旧指引。同步失败可重试，保留的备份需要人工核对。
+- No public npm release, real user upgrade, or robot connection took place. Windows and Linux ordinary tests ran in CI. Their graphical desktops were untested.
+- npm replaces files in place. Preparation has a deadline and actual writes wait for npm to finish. Power loss mid-write was untested. Atomic rollback of the global installation cannot be guaranteed. In-process coordination excludes external npm operations and new processes started at the instant the launcher is replaced.
+- Only registered, unmodified user copies refresh. An active agent may still have older instructions loaded. Failed syncs can be retried. Retained backups need manual review.

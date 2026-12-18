@@ -1,6 +1,6 @@
-# 配置视图
+# Configure and inspect views
 
-先查键和结构类型。以下环境变量代表从命令结果中选择的键、名称和 ID。
+Discover keys and structured types first. In these shell examples, replace variables with keys, model names, and IDs from command results. Run the binding steps one at a time so you can use the latest IDs.
 
 ```sh
 ascope tab add graph --title "Drive"
@@ -15,28 +15,27 @@ ascope view field --game FRC:Axes
 ascope view bind "$POSE" --as robot --model "$MODEL" --json
 ascope view bind "$COMPONENTS" --as component --parent "$ROBOT_ID" --json
 ascope view show --json
-ascope view bind "$TARGETS" --as vision --parent "$UPDATED_ROBOT_ID" --json
+ascope view bind "$VISION_TARGETS" --as vision --parent "$UPDATED_ROBOT_ID" --json
 ```
 
-取机器人条目的 id 作为 parent。每次结构变化后从 bindings 重新取 ID。组件为机器人相对位姿，视觉目标是否显示不说明定位是否接受观测。已绑定的结构可用 `view hide ID`、`view show-item ID` 和 `view remove ID` 调整，先移除子项再移除父项。
+Use the robot binding's `id` as the parent. Refresh it from `data.bindings` after each structural change. Component poses are relative to the robot. A visible vision target does not prove the pose estimator accepted that observation. Use `view hide ID`, `view show-item ID`, and `view remove ID` to manage bindings. Remove children before their parent.
 
-道具需要支持对应 variant 的场地。用 `view field --game "$FIELD"` 后再次 `view options`，确认有 Fuel 等选项，再 `view bind "$PIECES" --as game-piece --variant Fuel`。道具用场地坐标，无 parent。Axes 不提供 Fuel。
+For game pieces, choose a field with `view field --game "$FIELD"` and run `view options` again. If `Fuel` is available, use `view bind "$PIECES" --as game-piece --variant Fuel`. Game pieces use field coordinates and have no parent. The Axes field has no Fuel variant.
 
-布局用 `layout save "$FILE"` 保存当前 Hub，再用 `layout load "$FILE"` 替换同版本单 Hub 视图。布局不包含源日志和游标。变更前保留需要的布局，恢复后用 snapshot 和 view show 检查。
+## Select tabs and read results
 
-## 选页和读结果
+Use `--tab UUID` to target a specific tab. `view show` reports settings and bindings, `view options --key KEY` lists roles, styles, and parent requirements, and `view read --json` returns results. Check allowed values for settings such as orientation. Use `view set --set KEY=VALUE` for tab settings or `view edit ID --set KEY=VALUE` for one binding. `view move ID --before OTHER` moves a parent with its children. Use `view clear --all` only at the user's request.
 
-`view show` 读取设置和绑定，`view options --key KEY` 读取可选角色、样式与父项要求，`view read --json` 获取当前结果。跨页用 --tab UUID。改属性用 `view set --set KEY=VALUE`，改一条绑定用 `view edit ID --set KEY=VALUE`。方向等枚举先查看选项。重排用 `view move ID --before OTHER`，父项会携带子项。只有用户要求清空时才用 `view clear --all`。
+- **Swerve.** Run `tab add swerve`. Bind targets with `view bind "$MODULE_TARGETS" --as module-velocities --set "color=#0000ff"` and measurements with `view bind "$MEASURED" --as module-velocities --set "color=#ff0000"`. Use `--as rotation` for heading. Verify `arrangement` and units. Module positions cannot supply velocities.
+- **Joysticks.** Use `tab add joysticks` and `view set --set "slot0=Generic Joystick"`. Compare buttons and drivetrain state at the same `--at` time. Check both `configured` and `available` for each slot.
+- **Table and Console.** Bind `column` entries and page with `--limit` and `--offset`. For Console, bind a `message`, then use `view set --set 'filter=!debug' --set highlight=true`. `view export console.txt --filtered` writes only matching lines. `view jump 10` scrolls the selected tab. `time seek 10` moves the time cursor.
+- **Mechanism and Points.** Bind a `mechanism` to a Mechanism tab. For separate X and Y arrays in Points, use a parent such as `plus-split` and a `component` child.
+- **Metadata.** The tab is a singleton. Use `view read --match ProjectName --source real` to filter by key and source.
+- **Video.** Select the Video tab first. The user chooses a local file. Run `video open --interactive` only when interaction was requested. Verify readiness with `video status`. Use `video sync lock` to link the current frame to the selected log time. Before independent frame stepping, run `video sync unlock` and `video pause`. Reload video after restoring a layout.
 
-- 底盘用 `tab add swerve`，给目标与实测的模块速度分别 `view bind KEY --as module-velocities --set "color=#0000ff"` 和 `--set "color=#ff0000"`。航向用 `--as rotation`。核对 arrangement 和单位。ModulePositions 无法作为速度输入。
-- 手柄用 `tab add joysticks` 和 `view set --set "slot0=Generic Joystick"`。将按钮与底盘对照时用相同 --at 秒，核对槽位 configured 与 available。
-- Table 添加 column 后用 --limit 和 --offset 翻页。Console 绑定 message，用 `view set --set "filter=!debug" --set highlight=true`，`view export console.txt --filtered` 仅保存筛选行。`view jump 10` 滚动当前页，`time seek 10` 改变选中时刻。
-- Mechanism 绑定 mechanism。Points 的分离数组使用 plus-split 等父项和 component 子项。Metadata 是单例，`view read --match ProjectName --source real` 按键名和来源筛选。
-- 本地视频由用户选择。仅在明确请求交互时运行 `video open --interactive`。`video status` 确认就绪，`video sync lock` 将当前帧绑定到选中日志时刻。独立逐帧前用 `video sync unlock` 和 `video pause`。布局恢复后需要重新加载视频。
+## Compare voltages with a Statistics recipe
 
-## 批量配置统计页
-
-先用 `tab add statistics`，核对字段为数字。下例比较两份日志的电压，按真实前缀替换。
+Run `tab add statistics` and verify both fields are numeric. Save this example as `recipe.json`, replacing the prefixes with those from your logs.
 
 ```json
 {
@@ -50,8 +49,10 @@ ascope view bind "$TARGETS" --as vision --parent "$UPDATED_ROBOT_ID" --json
 }
 ```
 
-把配方保存为本地 JSON，先 `view apply recipe.json --dry-run --json`，取 data.revision。用 `view apply recipe.json --if-revision TOKEN` 合并。若 GUI 已改变则重新读取，不能移除版本校验强行覆盖。随后用 `view read --json` 比对指标、样本数和直方图。
+First run `view apply recipe.json --dry-run --json`. Use `data.revision` as `TOKEN` in `view apply recipe.json --if-revision TOKEN` to merge the recipe. If the GUI changed, inspect it again and repeat the preview. Keep the revision check in place. Compare metrics, sample counts, and histograms with `view read --json`.
 
-## 工作区
+## Save and restore a workspace
 
-`window list --all` 识别卫星窗，`window popout --tab UUID` 要求先选中该页。多个窗口用 `layout save workspace.json --all-windows`。`layout inspect workspace.json` 可离线查看内容。恢复卫星窗及窗口位置用 `app start --session NEW --layout workspace.json` 打开全新受管会话，原会话保持运行。就地替换单窗或同数量 Hub 前先 dry-run。不要关闭用户在看的窗口。遇到 queuedCameras 时选中相应 3D 页再用 view show 检查相机。
+Save the current Hub with `layout save "$FILE"` before changing it. `layout load "$FILE"` replaces the single-Hub view for the same app version. Layouts omit source logs and the cursor. Preview replacements with `--dry-run` and verify with `snapshot` and `view show`. For `queuedCameras`, select the corresponding 3D tab and check its camera with `view show`.
+
+Use `window list --all` to identify satellites. Select the tab before `window popout --tab UUID`. Save multiple windows with `layout save workspace.json --all-windows`. Inspect the file offline with `layout inspect workspace.json`. Restore satellite links and positions in a new managed session with `app start --session NEW --layout workspace.json`. Leave the original session running. For in-place loading, match the number of Hubs and preview the change first. Keep windows the user is viewing open.

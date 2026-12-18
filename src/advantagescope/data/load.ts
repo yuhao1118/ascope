@@ -1,7 +1,7 @@
 import { Tab } from "../../core/catalog.js";
 import type { Request } from "../protocol.js";
 
-// 低带宽模式可能需要临时表格订阅。只清理由本次操作创建且用户未改动的标签。
+// Low-bandwidth mode may need a temporary table subscription. Remove only our own unchanged tabs.
 export async function loadField({ words: [key], opts, timeout }: Request, implicit: boolean) {
   const w = window as any,
     log = w.log,

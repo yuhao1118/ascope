@@ -1,5 +1,5 @@
-# 任务
+# Tasks
 
-- [x] A1 根据 PR 完整差异选择平台，测试文档边界和最低版本。
-- [x] A2 隔离 macOS 参考检查，核对代码 PR 两个工作流的任务集合。
-- [x] A3 核对发版依赖、唯一产物、跨版本打包安装和文档。
+- [x] A1 Select platforms using the complete PR diff. Test documentation boundaries and minimum-version coverage.
+- [x] A2 Isolate the advisory macOS check. Verify both workflows' job sets for code PRs.
+- [x] A3 Check release dependencies, the single artifact, packaging and installation across versions, and documentation.

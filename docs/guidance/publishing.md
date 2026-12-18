@@ -1,56 +1,56 @@
-# ascope 发布指南
+# Publishing ascope
 
-npm 分发同一版本的 CLI 和 Agent Skill；GitHub 保存源码和版本历史，不需要另传 GitHub Release 附件。合并 PR、推送 `main` 或打标签都不会触发 npm 发布。
+npm distributes the CLI and Agent Skill together under one version. GitHub hosts the source and version history. No separate GitHub Release attachment is required. Merging a PR, pushing to `main`, or tagging a commit does not trigger an npm release.
 
-## 持续集成
+## Continuous integration
 
-[CI](../../.github/workflows/ci.yml) 在 Ubuntu 上测试 Node 22.15.0 和 24。只改根目录、`docs/` 或 `specs/` 下 Markdown 的 PR 只跑这两项。其余 PR 增加 Windows Node 24，另由[独立工作流](../../.github/workflows/pr-macos.yml)运行 macOS Node 22.15.0 供参考。`skills/` 下的 Markdown 随包分发，按代码改动处理。
+[CI](../../.github/workflows/ci.yml) tests Node.js 22.15.0 and 24 on Ubuntu. PRs that change only Markdown at the repository root or under `docs/` or `specs/` run those two jobs. Other PRs add Node.js 24 on Windows and a [separate advisory check](../../.github/workflows/pr-macos.yml) with Node.js 22.15.0 on macOS. Markdown under `skills/` ships with the package and receives the same checks as code.
 
-推送到 `main`、手动运行 CI 和发布前验证都要求四项通过。每项执行依赖安装、格式检查、打包编译、单元测试和离线安装，检查 CLI 版本、MIT 许可证和 Skill 内容。只有 Ubuntu Node 24 上传验证过的 `ascope-package`。涉及真实 AdvantageScope 的测试在有图形桌面和测试日志的机器上单独执行。
+Pushes to `main`, manual CI runs, and pre-publish verification require all four jobs to pass. Each installs dependencies, checks formatting, builds and packs the CLI, runs unit tests, installs the tarball offline, and checks the CLI version, MIT license, and Skill contents. Only Ubuntu with Node.js 24 uploads the verified `ascope-package` artifact. Run real AdvantageScope tests separately on a machine with a graphical desktop and the test log.
 
-## 发版前
+## Before a release
 
-- 核对 `package.json`、`package-lock.json`、Skill 元数据和固定版本的示例。检查包名、MIT 许可证及 `repository.url`。
-- 按[验收矩阵](verification.md#安装包验证)验证打包和离线安装；涉及桌面行为时，按[桌面验证](verification.md#桌面验证)用已打包的 CLI 跑一次。CI 的实际步骤以 [ci.yml](../../.github/workflows/ci.yml) 为准。
-- 核对 `package.json` 的 `ascope.advantageScope` 与桌面协议一致。若 CLI、更新器或 Skill 登记格式不再向后兼容，递增 `ascope.protocol`，防止旧版自动安装。
-- 只发布验收过的 tarball。确认 `dist`、`skills`、README、包元数据和许可证都在包里，没有本地日志、凭据或开发文档。
+- Check versions in `package.json`, `package-lock.json`, Skill metadata, and pinned examples. Verify the package name, MIT license, and `repository.url`.
+- Run the [package checks](verification.md#package-checks). If desktop behavior is affected, also run the [desktop checks](verification.md#desktop-checks) with the packaged CLI. See [ci.yml](../../.github/workflows/ci.yml) for the exact CI steps.
+- Confirm that `ascope.advantageScope` in `package.json` matches the desktop protocol. Increment `ascope.protocol` if the CLI, updater, or Skill registration format breaks backward compatibility. This prevents older clients from automatically installing an incompatible version.
+- Publish only a verified tarball. Check for `dist/`, `skills/`, the README, package metadata, and license. Exclude local logs, credentials, and developer documentation.
 
-## npm 首次发布
+## First public npm release
 
-1. 在 npm 账号开启双因素认证；维护者在自己的终端运行 `npm login`，用 `npm whoami` 核对账号。不要把凭据、验证码或含凭据的 `.npmrc` 提交到仓库。
-2. 用 `npm view ascope name version` 核对包名和已发布版本。404 只表示没有查到公开记录，不代表有权注册。若改为作用域包，同步包名、锁文件、README 和 Skill 示例，保留命令名 `ascope`，并重新核对发布工作流的包名约束。
-3. 将下面的 `PKG` 替换为已验收的 tarball 路径。预演不会注册包名，也不证明账号有发布权限。
+1. Enable two-factor authentication on the npm account. A maintainer runs `npm login` in their own terminal and checks `npm whoami`. Keep credentials, verification codes, and any `.npmrc` containing credentials out of Git.
+2. Run `npm view ascope name version` to check the name and published version. A 404 indicates no public record was found. It grants no right to register that name. If switching to a scoped package, update the package name, lockfile, README, and Skill examples. Keep the command name `ascope` and review name restrictions in the publishing workflow.
+3. Set `PKG` to the verified tarball path. A dry run neither registers the name nor verifies publishing permission.
 
 ```sh
 npm publish "$PKG" --access public --dry-run
 ```
 
-确认允许公开发布后，维护者才执行 `npm publish "$PKG" --access public`。详见 [npm 首次公开发布](https://docs.npmjs.com/creating-and-publishing-unscoped-public-packages/)。
+Only after public release is authorized should a maintainer run `npm publish "$PKG" --access public`. See [npm's guide to public packages](https://docs.npmjs.com/creating-and-publishing-unscoped-public-packages/).
 
-## 后续发布：GitHub Actions
+## Subsequent releases with GitHub Actions
 
-在 npm 的包设置中配置 [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)。工作流通过 OIDC 验证身份，无需配置 `NPM_TOKEN`。
+Configure [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) in the npm package settings. The workflow authenticates with OIDC and needs no `NPM_TOKEN`.
 
-| 字段 | 值 |
+| Field | Value |
 | --- | --- |
 | Publisher | GitHub Actions |
 | Organization or user | `yuhao1118` |
 | Repository | `ascope` |
-| Workflow filename | `publish.yml`（不带目录） |
-| Environment name | 留空 |
-| Allowed actions | 允许 `npm publish`，无需 `npm dist-tag` |
+| Workflow filename | `publish.yml` without a directory |
+| Environment name | Leave blank |
+| Allowed actions | Allow `npm publish`. No `npm dist-tag` permission is needed. |
 
-完成必要验收后，把准备好的发版改动合入 `main`。在 [Publish to npm](https://github.com/yuhao1118/ascope/actions/workflows/publish.yml) 选择 **Run workflow** 和 `main`，在 `package` 字段填入待发布的包名和版本（例如 `ascope@0.2.0`）。
+After verification, merge the prepared release changes into `main`. Open [Publish to npm](https://github.com/yuhao1118/ascope/actions/workflows/publish.yml), choose **Run workflow** and `main`, and enter the package name and version in `package`, for example `ascope@0.2.0`.
 
-[发布工作流](../../.github/workflows/publish.yml) 只接受本仓库的 `main`，会重跑 CI，核对 CI 产出的 tarball 与输入的包名和版本一致，再带 provenance 发布该文件。
+The [publishing workflow](../../.github/workflows/publish.yml) accepts only this repository's `main` branch. It reruns CI, matches the resulting tarball's name and version against the input, and publishes that file with provenance.
 
-## 发布后
+## After publishing
 
-在空的临时目录运行下面的命令。将 `VERSION` 设成刚发布的版本：
+In an empty temporary directory, set `VERSION` to the published version and run
 
 ```sh
 npm view "ascope@$VERSION" version
 npx "ascope@$VERSION" --version
 ```
 
-按[安装包验证](verification.md#安装包验证)检查临时用户目录里的完整 Skill，再核对 npm 包页的源码及构建出处，并给对应的 Git 提交打版本标签。已发布的同名同版本不能覆盖；需要修正时递增版本。
+Follow the [package checks](verification.md#package-checks) to verify the full Skill in a temporary home directory. Check the source and build provenance on npm and tag the corresponding Git commit. Published versions are immutable. Increment the version for corrections.

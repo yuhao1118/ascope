@@ -1,8 +1,8 @@
-# 测试计划
+# Test plan
 
-隔离 HOME、USERPROFILE、状态目录、缓存和 npm 前缀。先验证子进程解析出的主目录确实是临时路径。使用两个本地 tarball 和测试数据源，普通测试离线运行。
+Isolate `HOME`, `USERPROFILE`, state, caches, and the npm prefix. First verify that child processes resolve the temporary home. Use two local tarballs and a test data source. Keep ordinary tests offline.
 
-- A1 无参数及 --user 安装结果一致，完整比对 SKILL.md、references 和包内源目录。重复安装幂等。覆盖符号链接、不同内容与失败清理。
-- A2 旧 --project 参数单独使用或配合 --user 均返回 USAGE、退出 2，两个目标都无写入。已有项目副本、项目锁和 Git 状态保持不变。按[验收矩阵](../../docs/guidance/verification.md)核对帮助、格式、构建、普通测试、打包与跨平台用户安装。
-- A3 临时全局前缀升级后核对 CLI 和 Skill 版本与内容。覆盖 CLI 已最新、仅 Skill 待同步、未安装、已删除、增删改文件、来源不明、另一 Node 前缀、替换失败及重试。--check 不安装。
-- A4 使用非交互 doctor 验证启用与关闭、缓存、退避、截止时间、断网和单条 JSON。验证预发布、降级、Node 或桌面不兼容、CI、离线、外接端口、npx 和项目安装均不自动升级。并发运行、受管会话和安装中断时检查推迟或恢复，业务命令只执行一次。按条件运行隔离桌面套件，不连接实车或发布 npm。
+- A1 Verify identical installs with no option and with `--user`. Compare `SKILL.md` and all references with the bundled source. Check repeated installation, symlinks, differing content, and cleanup after failure.
+- A2 Check that the old `--project` option alone or alongside `--user` returns `USAGE` and exit 2 with no writes to either destination. Preserve existing project copies, lockfiles, and Git status. Follow the [verification matrix](../../docs/guidance/verification.md) for help, formatting, build, ordinary tests, packaging, and cross-platform user installation.
+- A3 After an upgrade in a temporary global prefix, verify CLI and Skill versions and contents. Cover an up-to-date CLI, pending Skill-only sync, missing or deleted installations, added, removed, and edited files, unknown ownership, another Node prefix, replacement failure, and retry. Verify that `--check` never installs.
+- A4 Use noninteractive `doctor` to test enable and disable, caching, backoff, deadlines, network loss, and a single JSON record. Prevent automatic upgrades for prereleases, downgrades, incompatible Node or desktop versions, CI, offline mode, attached ports, npx, and project installations. Check deferral or recovery during concurrent calls, managed sessions, and interrupted installation. Verify each requested command runs only once. Use the isolated desktop suite when available. No robot connection or npm publication.

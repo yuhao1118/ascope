@@ -8,7 +8,7 @@ function vector(value: any, length: number) {
   return a;
 }
 
-// 将 CLI 设置转换为原生控制器或渲染器的字段。直方图限制需在所有值变更后一起校验。
+// Map CLI settings to native controller or renderer fields. Check histogram bounds after applying all values.
 export function setValues(draft: Draft, values: Record<string, any>) {
   const { type, c, choices, next, cameras, n } = draft;
   const w = window as any;

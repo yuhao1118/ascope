@@ -21,7 +21,7 @@ type SourceConfig = {
   childOf?: string;
 };
 
-// 可绑定角色取自当前控制器。选项还取决于场地、已安装模型和首个可见机器人。
+// The active controller defines roles. Options depend on the field, installed models and first visible robot.
 export function schemaFor(tab: any, old: any) {
   const { type, controller: c } = tab;
   const w = window as any;

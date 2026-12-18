@@ -1,11 +1,11 @@
-# 源码维护
+# Source guidelines
 
-先从 cli.ts 沿目标命令阅读，再进入负责该行为的模块。新增命令时同时核对参数校验、帮助、结构化结果、[Skill](../docs/guidance/skill.md) 和 [测试](../test/AGENTS.md)。
+Trace the command from [cli.ts](cli.ts) to the module that owns its behavior. For new commands, also check argument validation, help, structured results, the [Skill](../docs/guidance/skill.md), and [tests](../test/AGENTS.md).
 
-- core 维护公共协议。兼容现有 JSON 字段、错误码、退出码和 stdout。避免把调试日志混入机器输出。
-- commands 负责主机文件与操作编排。写入前校验目标和覆盖许可，失败后清理本次创建的临时文件。
-- session 负责平台发现与所有权。使用路径 API 和参数数组。外接端口不能取得受管实例权限。
-- cdp 负责本机端点、消息和超时。页面操作仅接收固定代码和按值参数。用户字符串不能拼进可执行表达式。
-- advantagescope 维护上游适配。校验版本、选择目标、写入后回读。共享等待预算，异常路径恢复临时覆盖、释放连接和锁。
+- `core` owns the public protocol. Preserve existing JSON fields, error codes, exit codes, and stdout behavior. Keep debug logs out of machine-readable output.
+- `commands` coordinates operations and host files. Check targets and overwrite permission before writing. Clean up temporary files created by a failed operation.
+- `session` owns platform discovery and process identity. Use path APIs and argument arrays. Attaching by port never grants managed-instance privileges.
+- `cdp` handles local endpoints, messages, and timeouts. Use fixed renderer code and pass arguments by value. Never interpolate user strings into executable expressions.
+- `advantagescope` adapts upstream APIs. Check the version, select the target, and read back writes. Share a deadline across waits. Restore temporary overrides and release connections and locks on failure.
 
-把不同变化原因分到不同函数。独立定义之间留空行，注释解释原生接口限制和失败恢复。重复规则只保留一个来源。
+Separate functions that change for different reasons. Leave a blank line between independent definitions. Explain native API restrictions and recovery logic in comments. Keep each rule in one place.

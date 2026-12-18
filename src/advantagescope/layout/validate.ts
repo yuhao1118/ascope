@@ -2,7 +2,7 @@ import { Tab } from "../../core/catalog.js";
 import { bad } from "./primitives.js";
 import { validateTab } from "./tab-state.js";
 
-// 离线和在线共用相同的结构校验。仅在线模式能查询已安装资产。
+// Offline and live checks share the same structural rules. Only a running Hub can check installed assets.
 export function validateLayout(file: any, types: string[], w: any) {
   const inspect = !w;
   const warnings: string[] = [];

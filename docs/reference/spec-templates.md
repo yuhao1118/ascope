@@ -1,36 +1,36 @@
-# 任务模板
+# Task templates
 
-复制需要的部分到 [任务目录](../../specs/AGENTS.md)。方括号内填写真实内容，尚未确认的项目保留待定。每个验收编号对应可观察的结果。
+Copy the relevant sections into the [task directory](../../specs/AGENTS.md). Replace brackets with actual details. Mark unresolved items as pending. Give each acceptance criterion an observable outcome.
 
 ## spec.md
 
 ```md
-# [用户目标]
-[日期] · [Full / Lite] · r1 · [调研中 / 待评审 / 实施中 / 待验收 / 已完成]
-基线 [分支和 SHA]，用户确认 [版本和依据，或待确认]
+# [User goal]
+[Date] · [Full / Lite] · r1 · [Researching / Awaiting review / Implementing / Awaiting verification / Complete]
+Baseline [branch and SHA]. User approval [revision and evidence, or pending].
 
-## 目标和排除项
-[谁在何种环境下完成什么，哪些操作保持不变]
+## Goals and exclusions
+[Who needs to accomplish what, in which environment, and what stays unchanged]
 
-## 对外行为
-[调用示例、默认值、JSON、错误码、权限和兼容性]
+## Public behavior
+[Examples, defaults, JSON, error codes, permissions, and compatibility]
 
-## 验收
-- A1 [前置条件、操作、可观察结果]
-- A2 [失败时的错误、无副作用或恢复方式]
+## Acceptance criteria
+- A1 [Preconditions, action, and observable result]
+- A2 [Expected error, absence of side effects, or recovery path]
 
-## 修订
-- r1 [决策和待确认项]
+## Revision history
+- r1 [Decisions and outstanding questions]
 ```
 
-## 配套页面
+## Supporting files
 
-| 文件 | 要回答的问题 |
+| File | What to record |
 | --- | --- |
-| research.md | 现在怎样复现，依据哪个版本和入口，备选方案为什么取舍 |
-| plan.md | 模块边界、调用顺序、状态所有者、失败恢复和迁移策略是什么 |
-| tasks.md | 每项用 `- [ ] A1 实施内容，验证方式`，完成后标记，延期说明原因 |
-| test-plan.md | 逐编号写平台和夹具、命令、预期成功与失败、清理方式 |
-| report.md | 记录基线、测试对象、环境、命令、结果、证据位置、失败与未测项 |
+| `research.md` | Current reproduction steps, version and entry points, alternatives, and trade-offs |
+| `plan.md` | Module boundaries, call sequence, state ownership, recovery, and migration |
+| `tasks.md` | Use `- [ ] A1 Implementation and verification method` per task. Check completed items and explain deferrals. |
+| `test-plan.md` | Platform, fixtures, commands, expected success and failure, and cleanup for each criterion |
+| `report.md` | Baseline, build under test, environment, commands, results, evidence locations, failures, and gaps |
 
-Lite 把研究、计划和结果作为 spec.md 的小节。交付前逐项核对验收编号。例子见 [初版 CLI 的验收报告](../../specs/20261216-ascope/report.md)。
+For Lite, put research, planning, and results in sections of `spec.md`. Review every acceptance criterion before delivery. See the [initial CLI verification report](../../specs/20261216-ascope/report.md) for an example.

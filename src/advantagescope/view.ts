@@ -4,7 +4,7 @@ import { createDraft, fail, stale, type Draft } from "./view/draft.js";
 import { edit } from "./view/edit.js";
 import { viewOptions } from "./view/options.js";
 
-// 只在状态确实变化时恢复控件。相机向量经原生归一化后允许微小浮点误差。
+// Restore controls only on change. Allow for rounding when the native renderer normalizes camera vectors.
 function commit(draft: Draft, r: any) {
   const { old, next, c, type, revision, capture, token } = draft;
 

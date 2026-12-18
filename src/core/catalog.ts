@@ -1,4 +1,4 @@
-// 原生 TabType 的数值也保存在布局中，升级应用时核对此表。
+// Layouts store native TabType numbers. Recheck this mapping when upgrading AdvantageScope.
 export const Tab = {
   documentation: 0,
   graph: 1,

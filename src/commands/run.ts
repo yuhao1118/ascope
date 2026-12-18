@@ -42,7 +42,7 @@ export async function run(args: Arguments) {
   if (command === "skill install") return registerSkill();
   if (command === "update") return update(opts);
 
-  // 离线命令到这里已经完成。连接与轮询共享同一份超时预算。
+  // Offline commands have already returned. Connection setup and polling share one deadline.
   if (typeof WebSocket === "undefined") throw new Failure("NODE_VERSION", "Use Node >=22.15", 4);
   const left = clock(Number(opts.timeout ?? 15000));
   const upgrade = command === "doctor" ? await autoUpdate(opts, left()) : undefined;

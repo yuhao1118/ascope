@@ -1,12 +1,12 @@
-# 调研记录 · r1 · 2026-12-16
+# Research record · r1 · 2026-12-16
 
-## 先调用，再定接口
+## Exercise the app before defining the interface
 
-以下是写 spec 前的临时调用。没有运行尚未实现的 ascope，也没有使用 Computer Use。
+These temporary trials preceded the spec. The ascope CLI did not yet exist. No Computer Use actions were involved.
 
-本机 macOS arm64，默认 Node 20.19.4，`fnm exec --using=22 node -v` 返回 v22.23.2。WPILib 目录 `~/wpilib/2027_alpha7/advantagescope/` 里的 .app 缺可执行文件及资源。从同目录 `advantagescope-wpilib-mac-arm64.tar.gz` 解压到独立临时目录，用 `codesign -v --deep --strict` 验证成功。未修复或替换原安装。
+The local macOS arm64 environment defaulted to Node.js 20.19.4. `fnm exec --using=22 node -v` returned v22.23.2. The app in `~/wpilib/2027_alpha7/advantagescope/` lacked its executable and resources. Extracting `advantagescope-wpilib-mac-arm64.tar.gz` from the same directory to an isolated temporary directory produced a copy that passed `codesign -v --deep --strict`. The original installation remained untouched.
 
-启动方式（变量表示各自的绝对路径）：
+The launch command used absolute paths in the variables.
 
 ```sh
 TMPDIR="$TEMP_DIR/scratch/" "$APP/Contents/MacOS/AdvantageScope" \
@@ -14,17 +14,17 @@ TMPDIR="$TEMP_DIR/scratch/" "$APP/Contents/MacOS/AdvantageScope" \
   --remote-debugging-port=0 "$LOG"
 ```
 
-| 调用与证据 | 得到的设计约束 |
+| Trial and evidence | Design constraint |
 | --- | --- |
-| DevToolsActivePort 出现在独立 profile，lsof 显示仅绑定 127.0.0.1。用 Node 原生 WebSocket 从 /json/list 找目标。返回同时含 Welcome、Hub、空目标。 | 不能选第一个 page。检查应用 URL、Hub 能力和版本，显式处理多 Hub。首次欢迎页与正常 Hub 可共存。 |
-| `akit_26-12-02_00-49-41.wpilog` 初始 452 个键，原始时间为 2208219.943303 到 2208314.544336 秒。选择起点后 2 秒，播放约 0.4 秒后暂停，游标从 2208221.943303 到 2208222.347303，模式 2 → 1。 | 命令用相对秒更直观，保留原始时刻，模式和游标都需回读。 |
-| 未激活的 `/RealOutputs/Auto/Result` 已有键名及 String 类型，但 getRange 全空且 getLoadingFields 为空。Table 加入键后得到 2208246.019627 SUCCESS 和 2208281.974441 CANCELLED。临时表关闭后原 UUID 顺序一致。 | 索引和解码分两阶段，不能用空加载集合证明有值。无需伪造拖拽或替换上游方法。 |
-| 查询 2208221 秒返回未来的 SUCCESS，查询 2208250 秒返回 SUCCESS 和 CANCELLED。RobotPy 的 fields 和 values 独立验证了时间范围、452 字段和两条记录。 | 单点取最后一个不晚于指定时刻的样本，区间裁掉边界外的值。 |
-| 激活历史 Pose2d 后新增 5 个衍生键，getFieldCount 仍为 452。通过 3D controller 绑定 `/RealOutputs/Localization/FusedPose`，选 FRC:Axes 和 KitBot，getCommand 返回一个 robot、一个 pose。Page.captureScreenshot 得到 2200×1300 PNG，肉眼看到机器人和 XYZ = (3,3,0) m。 | 分开报告原始与展开数量。截图与结构化回读互补。旧日志和现行代码的位姿键不同。 |
-| 复用同一 Hub，open-files 切换到 `akit_26-12-05_18-28-03_replayed.wpilog`，log 引用更换，初见 571 个键，同时有 RealOutputs 和 ReplayOutputs。以 restore-state 回灌本机原生 sidebar/tabs，序列化状态相同。 | 同一窗口能换文件，替换后要等新索引。此试验只验证内存里的视图往返，文件导入导出仍需验收。 |
-| 用本机 RobotPy ntcore 临时进程在 127.0.0.1:5810 提供唯一测试主题，start-live(sim) 后实时钟非空。表格读到 `NT:/AdvantageKit/RealOutputs/AscopeProbe` 的 63、64、65、66，切回 wpilog 后实时钟为空。 | 默认 NT4 模式有 NT: 前缀，不硬编码字段。该试验未启动 FRC SIM、REPLAY 或连接实车。测试服务与临时应用均已退出，调试端口已关闭。 |
+| `DevToolsActivePort` appeared in the isolated profile. `lsof` showed only 127.0.0.1. Using Node's native WebSocket and `/json/list` revealed Welcome, Hub, and empty targets together. | Check the app URL, Hub capabilities, and version before selecting a page. Handle multiple Hubs explicitly. The first-run welcome page can coexist with a working Hub. |
+| `akit_26-12-02_00-49-41.wpilog` initially had 452 keys spanning 2208219.943303 to 2208314.544336 seconds. Selecting two seconds after the start, playing for about 0.4 seconds, and pausing moved the cursor from 2208221.943303 to 2208222.347303 and the mode from 2 to 1. | Use relative seconds for commands, retain original timestamps, and read back both cursor and mode. |
+| The inactive `/RealOutputs/Auto/Result` already had a key and String type, but `getRange` and `getLoadingFields` were empty. Adding the key to a Table returned `SUCCESS` at 2208246.019627 and `CANCELLED` at 2208281.974441. Closing the temporary table restored the original UUID order. | Indexing and decoding happen separately. An empty loading set cannot prove values exist. Native controls avoid simulated drags and method replacement. |
+| A query at 2208221 seconds returned a future `SUCCESS`. A query at 2208250 returned both `SUCCESS` and `CANCELLED`. RobotPy `fields` and `values` independently confirmed the range, 452 fields, and both records. | Use the last sample at or before a point query and remove samples outside interval boundaries. |
+| Activating a historical Pose2d added five derived keys while `getFieldCount` stayed at 452. Binding `/RealOutputs/Localization/FusedPose` through the 3D controller with FRC:Axes and KitBot returned one robot and one pose from `getCommand`. `Page.captureScreenshot` produced a 2200×1300 PNG showing the robot and XYZ = (3,3,0) m. | Report original and expanded counts separately. Combine screenshots with structured readback. Older logs and current code can use different pose keys. |
+| In the same Hub, `open-files` switched to `akit_26-12-05_18-28-03_replayed.wpilog`. The log reference changed and 571 keys initially appeared, including RealOutputs and ReplayOutputs. Applying native sidebar and tab state via `restore-state` reproduced the serialized state. | Wait for a new index after replacing a file. The trial verified an in-memory view round trip. File import and export still needed verification. |
+| A temporary RobotPy ntcore process served a unique test topic at 127.0.0.1:5810. After `start-live(sim)` the live clock was non-null. A Table read 63, 64, 65, and 66 from `NT:/AdvantageKit/RealOutputs/AscopeProbe`. Switching back to WPILOG cleared live time. | Default NT4 mode used an `NT:` prefix. Discover keys dynamically. The trial did not launch FRC SIM or REPLAY or connect to a robot. The service and temporary app exited and the debug port closed. |
 
-复核命令，从 frc-2027 根目录运行：
+Reproduction commands from the `frc-2027` root follow.
 
 ```sh
 PY="$HOME/.wpilib/2027_alpha7/observations/bin/python"
@@ -33,15 +33,15 @@ LOG=logs/akit_26-12-02_00-49-41.wpilog
 "$PY" -I scripts/wpilog_query.py values "$LOG" --field /RealOutputs/Auto/Result
 ```
 
-## 一手实现与取舍
+## Primary implementations and design decisions
 
-- 已浅克隆 [Mechanical-Advantage/AdvantageScope v27.0.0-alpha-6](https://github.com/Mechanical-Advantage/AdvantageScope/tree/3f064a69ae5342fce0b34daffc4d665c9bcc5c47)，commit `3f064a69ae5342fce0b34daffc4d665c9bcc5c47`。下列路径相对于该版本。另取 [beta-1](https://github.com/Mechanical-Advantage/AdvantageScope/tree/3920f33e276081f9545869a6bffe69f095390daa) 做静态差异对比，已见本地化和 Hub 消息变化，未运行 beta-1。
-- `src/main/electron/{main,ElectronConstants,StateTracker,assetLoader}.ts` 的 createHubWindow、STATE_FILENAME、AKIT_PATH_INPUT、getCurrentApplicationState、getUserAssetsPath。首次可传文件路径。上游临时文件投递会被轮询消费，不能精确指定 Hub，且和其他实例共享 temp，故采用独立 TMPDIR 和 CDP。仅托管 profile 使用自选资源目录。沿用原生布局外壳。
-- `src/hub/hub.ts` 的 handleMainMessage、startHistorical、startLive、saveState。通过已安装的 messagePort.onmessage 分派预定义消息，调用方向区别于发给主进程的 sendMainMessage。SIM 的地址由上游设为回环。优先使用现有选择和控制器接口。
-- `src/hub/dataSources/{HistoricalDataSource,nt4/NT4Source}.ts` 的 updateFieldRequest、periodic 和 getKeyFromTopic。历史解析与低带宽订阅都依赖活动字段。`src/shared/log/{Log,LogField}.ts` 的 getRange 包含相邻采样，不能直接作为单点语义。
-- `src/hub/{SelectionImpl,Tabs,SourceList}.ts` 的 pause、setSelectedTime、addTab、close、saveState、setState，`src/hub/controllers/*Controller{,_Config}.ts` 定义字段角色和可选值。2D/3D 状态结构不同，子项通过顺序归属父项。独立适配层可集中消化版本差异。
-- 本地 `frc-2027@2691d92cfc09527216a6723f39c1197c198af613` 的 `docs/reference/logging.md`、`dashboards/advantagescope/{README.md,auto.json}`、`scripts/wpilog_query.py`。保留现场字段发现、组件父子关系及 RobotPy 对照。旧布局 version 4.1.0 有 line 等历史配置，实测版本数值图采用 stepped、smooth、points。未断言所有旧文件都无法导入，首版主动拒绝跨版本加载。机器人队伍控制代码对本桌面工具无对应实现，三队控制算法横评不适用。
-- [Electron 开关](https://www.electronjs.org/docs/latest/api/command-line-switches#--remote-debugging-portport) 和 [Node WebSocket](https://nodejs.org/api/globals.html#class-websocket) 支持此通讯方式。动态端口文件、目标和应用对象可用性以上述实测为准。
-- [vercel-labs/agent-browser README](https://github.com/vercel-labs/agent-browser/blob/d0f06133e8e30f699c6ac7d435e4dd04c899beea/README.md) 的 snapshot、refs、session、配套 skill。采用短命令、状态回读和过期引用诊断。应用本身保留状态，不额外引入其 daemon、DOM 引用或浏览器依赖。
-- [Agent Skills 规范](https://agentskills.io/specification) 与 [Codex skills](https://developers.openai.com/codex/skills/) 的 SKILL.md、渐进披露。[vercel-labs/skills README](https://github.com/vercel-labs/skills/blob/589a5553fa12fdb489a2b551c3a289f4db7ad4c4/README.md) 支持本地路径、选定 skill 和 agent。保留标准目录及可选安装方式，离线主路径使用同版包内文件。
-- [npm package.json](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/) 的 bin、files 用于控制可执行入口和发布内容。本机 `npm view ascope` 返回 E404，仅是查询时的结果，不代表已取得发布权。
+- A shallow clone of [Mechanical-Advantage/AdvantageScope v27.0.0-alpha-6](https://github.com/Mechanical-Advantage/AdvantageScope/tree/3f064a69ae5342fce0b34daffc4d665c9bcc5c47) supplied commit `3f064a69ae5342fce0b34daffc4d665c9bcc5c47`. Upstream paths below refer to that commit. A static comparison with [beta-1](https://github.com/Mechanical-Advantage/AdvantageScope/tree/3920f33e276081f9545869a6bffe69f095390daa) showed localization and Hub message changes. Beta-1 was never run.
+- `src/main/electron/{main,ElectronConstants,StateTracker,assetLoader}.ts` defines `createHubWindow`, `STATE_FILENAME`, `AKIT_PATH_INPUT`, `getCurrentApplicationState`, and `getUserAssetsPath`. Startup can accept a file path. The native temporary-file handoff uses polling, shares a temp directory with other instances, and cannot precisely target a Hub. Use an isolated `TMPDIR` and CDP. Configure custom assets only in the managed profile. Keep the native layout envelope.
+- `src/hub/hub.ts` defines `handleMainMessage`, `startHistorical`, `startLive`, and `saveState`. Dispatch predefined messages through the installed `messagePort.onmessage` handler. `sendMainMessage` sends in the opposite direction to the main process. Upstream sets the SIM address to loopback. Prefer existing selection and controller interfaces.
+- In `src/hub/dataSources/{HistoricalDataSource,nt4/NT4Source}.ts`, `updateFieldRequest`, `periodic`, and `getKeyFromTopic` show how historical decoding and low-bandwidth subscriptions depend on active fields. `getRange` in `src/shared/log/{Log,LogField}.ts` includes adjacent samples and requires filtering for point queries.
+- `src/hub/{SelectionImpl,Tabs,SourceList}.ts` provides `pause`, `setSelectedTime`, `addTab`, `close`, `saveState`, and `setState`. `src/hub/controllers/*Controller{,_Config}.ts` defines roles and choices. 2D and 3D use different state structures. Ordering determines which parent owns a child. Isolate version differences in the adapter.
+- In local `frc-2027@2691d92cfc09527216a6723f39c1197c198af613`, review `docs/reference/logging.md`, `dashboards/advantagescope/{README.md,auto.json}`, and `scripts/wpilog_query.py`. Retain runtime field discovery, component relationships, and RobotPy checks. Old 4.1.0 layouts use settings such as `line`. The tested version uses `stepped`, `smooth`, and `points` for numeric graphs. The first release deliberately rejects cross-version loads without assuming every older file is unimportable. Robot team control code has no equivalent for this desktop tool, so a three-team algorithm comparison does not apply.
+- [Electron switches](https://www.electronjs.org/docs/latest/api/command-line-switches#--remote-debugging-portport) and [Node WebSocket](https://nodejs.org/api/globals.html#class-websocket) support the transport. The trials above establish the dynamic port file, target behavior, and runtime object availability.
+- The [vercel-labs/agent-browser README](https://github.com/vercel-labs/agent-browser/blob/d0f06133e8e30f699c6ac7d435e4dd04c899beea/README.md) uses snapshots, references, sessions, and a companion Skill. Adopt short commands, readback, and stale-reference diagnostics. The app holds state, so there is no need for its daemon, DOM references, or browser dependencies.
+- The [Agent Skills specification](https://agentskills.io/specification) and [Codex Skills](https://developers.openai.com/codex/skills/) describe `SKILL.md` and progressive disclosure. The [vercel-labs/skills README](https://github.com/vercel-labs/skills/blob/589a5553fa12fdb489a2b551c3a289f4db7ad4c4/README.md) supports local paths and selecting a Skill and agent. Retain standard directories and optional installation paths. The primary offline path uses files from the matching package.
+- Use `bin` and `files` in [npm package.json](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/) to control executables and published content. Local `npm view ascope` returned E404 at the time. This did not establish publishing rights.

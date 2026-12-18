@@ -1,7 +1,7 @@
 import { Tab } from "../../core/catalog.js";
 import { fail, type Draft } from "./draft.js";
 
-// 同一配方允许重复绑定。一次编辑中已消费的项不能再次匹配，重新应用同一配方仍应幂等。
+// Match each existing binding at most once so recipes with duplicate entries remain idempotent.
 export function createBinder(draft: Draft) {
   const { type, axes, log, lists, raw, configs, role, before } = draft;
   const used = new Set<any>();

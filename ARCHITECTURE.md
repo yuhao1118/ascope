@@ -1,43 +1,46 @@
-# ascope 代码地图
+# How ascope runs a command
 
-一条命令只走一条执行路径。先判断能否离线完成，再选择会话和窗口，最后才访问页面。新增功能时从命令定义追到具体操作，不需要通读 Electron 适配层。
+Each command follows one execution path. ascope checks whether it can finish offline, selects a session and window if needed, then calls the renderer. To trace a feature, start with its command definition and follow it into the relevant operation.
 
-| 入口 | 职责 | 变更例子 |
+| Entry point | Responsibility | Typical change |
 | --- | --- | --- |
-| `src/cli.ts` | 读取 argv，输出一次结果，保持退出码 | 全局异常处理 |
-| `src/core/` | 命令目录、帮助、参数约束、结果协议 | 选项、互斥条件、例子 |
-| `src/commands/` | 离线操作、锁与连接的生命周期、命令分发、主机文件读写 | 导出、跨窗恢复、轮询 |
-| `src/update/` | npm 来源与版本校验、更新状态、升级互斥 | 全局升级、与用户 Skill 同步 |
-| `src/session/` | 应用发现、身份核验、受管进程启动与停止 | 新平台、启动布局 |
-| `src/cdp/` | 目标过滤、Socket、超时、传值与固定模块引用 | DevTools 协议变化 |
-| `src/advantagescope/` | 页面操作和可离线复用的校验 | 数据采样、视图绑定、布局 |
+| `src/cli.ts` | Read argv, emit one result, preserve exit codes | Top-level error handling |
+| `src/core/` | Command catalog, help, argument constraints, result protocol | Options, mutually exclusive flags, examples |
+| `src/commands/` | Offline operations, locks and connections, dispatch, host files | Exports, multi-window restore, polling |
+| `src/update/` | npm source and version checks, update state, exclusive access | Global upgrades and user Skill sync |
+| `src/session/` | App discovery, identity checks, managed startup and shutdown | Platform support, startup layouts |
+| `src/cdp/` | Target filtering, sockets, timeouts, arguments and fixed module references | DevTools protocol changes |
+| `src/advantagescope/` | Renderer operations and validation shared with offline commands | Sampling, view bindings, layouts |
 
-## 从命令追到行为
+## Trace a command
 
-- 先在 `core/commands.ts` 按功能组找参数签名和说明。参数解析与帮助共享这份目录。面向用户的改动还要对照 README、Skill 和测试。
-- 以 `view apply` 为例，Node 读取配方，校验目标窗口版本，再交给视图模块。视图先捕获当前状态，结合原生控件得到可选项，在副本上计算绑定和设置。预检只返回候选状态。实际写入后回读，失败则尝试恢复并报告恢复结果。
-- `layout inspect` 可以离线运行。布局结构校验和页面恢复共用规则，仅在线时检查已安装的资源。多窗锁与回滚由 Node 协调。
-- 会话锁在窗口锁之前获取，连接、窗口锁、会话锁依次释放。外接端口没有受管进程的所有权。所有等待共享一次调用的剩余时间。
+Start in `src/core/commands.ts`. The parser and help generator share its signatures and descriptions. For user-facing changes, check the README, Skill, and tests as well.
 
-## 页面代码如何跨进程
+For `view apply`, Node reads the recipe and checks the target Hub's version. The view module snapshots the current state, discovers available options from native controls, and computes bindings and settings on a copy. A dry run returns the proposed state. After a write, the module reads the view back. On failure it attempts to restore the previous state and reports the outcome.
 
-普通函数转成字符串会丢失模块作用域。需要导入其他模块的页面操作由 `advantagescope/operations.ts` 显式导出。构建时 esbuild 为每个入口打包浏览器依赖，CLI 只发送所选操作。包内无运行时编译器。页面模块不能依赖 Node 的文件、进程或网络 API。
+`layout inspect` works offline. It shares structural validation with desktop restore. Only a running app can check installed assets. Node coordinates locks and rollback across multiple windows.
 
-CDP 只接受内部固定操作。用户的路径、字段和设置作为参数按值传递。页面侧需要原生模块时，由桥接层提供白名单中的引用。简单探针可直接用自包含函数，不捕获外层变量。升级应用时先核实版本探针、引用和原生状态，再跑桌面验证。
+Acquire the session lock before window locks. Close the connection, release the window lock, then release the session lock. All waits share the remaining time for the invocation. Attaching to a port grants no ownership of the process.
 
-## 维护边界
+## Running code in the Electron renderer
 
-同一模块服务一个变化原因。入口负责串联阶段，具体规则用带意图的函数名，独立定义间留空行。注释说明跨进程限制、短暂覆盖、异步竞态和回滚条件。页面私有对象的动态类型止于适配层，跨层参数用显式类型。单元测试覆盖失败路径，隔离环境执行打包后的入口，桌面套件验证真实调用。
+Converting an ordinary function to a string loses its module scope. Export renderer operations that depend on imports from `src/advantagescope/operations.ts`. At build time, esbuild bundles browser-side dependencies separately for each entry point. The CLI sends just the selected operation. The package contains no runtime compiler. Renderer modules cannot depend on Node's file, process, or network APIs.
 
-## 常用修改路径
+CDP runs fixed internal operations. Paths, field names, and settings cross the boundary as values. The bridge supplies allowlisted native module references when necessary. Simple probes can use self-contained functions with no captured variables. Before adapting a new desktop version, verify the version probe, module references, and native state, then run desktop checks.
 
-| 任务 | 先看 | 再看 |
+## Maintenance guidelines
+
+Keep each module focused on one responsibility. Entry points coordinate stages. Give functions names that explain their rules and leave a blank line between independent definitions. Explain cross-process constraints, short-lived overrides, asynchronous races, and rollback conditions in comments. Keep dynamic types for private app objects inside the adapter. Use explicit types across boundaries.
+
+## Where to make changes
+
+| Task | Start with | Then check |
 | --- | --- | --- |
-| 新命令或新选项 | [命令目录](src/core/commands.ts)、[校验](src/core/validate.ts)、[帮助](src/core/help.ts) | [离线和会话入口](src/commands/run.ts)、[分发](src/commands/dispatch.ts) |
-| 新的页面操作 | [页面入口清单](src/advantagescope/operations.ts)、[请求](src/advantagescope/protocol.ts) | [构建](scripts/build.mjs)、[独立执行测试](test/renderer.test.mjs) |
-| 新增可绑定角色 | [原生类型映射](src/core/catalog.ts)、[控件与选项](src/advantagescope/view/schema.ts) | [绑定规则](src/advantagescope/view/bindings.ts)、[布局状态](src/advantagescope/layout/tab-state.ts) |
-| 修改视图事务 | [快照和草稿](src/advantagescope/view/draft.ts)、[编辑](src/advantagescope/view/edit.ts) | [提交与回滚](src/advantagescope/view.ts) |
-| 日志未就绪 | [源切换](src/commands/source.ts)、[状态](src/advantagescope/status.ts) | [字段加载](src/advantagescope/data/load.ts)、[批量采样](src/advantagescope/data/sample.ts) |
-| 连接和实例问题 | [身份](src/session/owner.ts)、[启动](src/session/launch.ts) | [目标发现](src/cdp/discovery.ts)、[协议](src/cdp/client.ts) |
+| Add a command or option | [Catalog](src/core/commands.ts), [validation](src/core/validate.ts), [help](src/core/help.ts) | [Offline and session routing](src/commands/run.ts), [dispatch](src/commands/dispatch.ts) |
+| Add a renderer operation | [Entry points](src/advantagescope/operations.ts), [request](src/advantagescope/protocol.ts) | [Build](scripts/build.mjs), [isolated tests](test/renderer.test.mjs) |
+| Add a binding role | [Native type mapping](src/core/catalog.ts), [controls and options](src/advantagescope/view/schema.ts) | [Binding rules](src/advantagescope/view/bindings.ts), [layout state](src/advantagescope/layout/tab-state.ts) |
+| Change how views are edited | [Snapshot and draft](src/advantagescope/view/draft.ts), [edits](src/advantagescope/view/edit.ts) | [Commit and rollback](src/advantagescope/view.ts) |
+| Diagnose missing log data | [Source switching](src/commands/source.ts), [status](src/advantagescope/status.ts) | [Field loading](src/advantagescope/data/load.ts), [batch sampling](src/advantagescope/data/sample.ts) |
+| Diagnose connections and process ownership | [Identity](src/session/owner.ts), [launch](src/session/launch.ts) | [Discovery](src/cdp/discovery.ts), [protocol](src/cdp/client.ts) |
 
-运行 `npm run build` 生成 Node 模块和独立页面函数。单独运行 tsc 只能得到前者。用 `npm run format` 整理源码和测试，CI 执行 `npm run format:check`。独立页面测试验证传输边界，真实应用中的私有接口由桌面测试验证。
+Run `npm run build` to produce Node modules and standalone renderer functions. Running `tsc` alone produces only the Node modules. Use `npm run format` for source and tests. CI runs `npm run format:check`. Unit tests cover failures, isolated renderer tests exercise the bundled functions across the transport boundary, and desktop tests verify the real app's private interfaces.

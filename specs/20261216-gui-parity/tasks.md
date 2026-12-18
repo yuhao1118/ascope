@@ -1,53 +1,53 @@
-# 实施任务
+# Implementation tasks
 
-r1 · 已批准范围见[验收记录](report.md) · [需求](spec.md) · [设计](plan.md) · [测试](test-plan.md)
+r1 · [Approved scope and results](report.md) · [Requirements](spec.md) · [Design](plan.md) · [Tests](test-plan.md)
 
-任务按可独立交付的结果排列。F 对应需求，T、G、X、H 对应[差距清单](research.md)和同号验收项。每阶段同时更新帮助、Skill 和测试，未通过的功能保留明确限制。
+Tasks follow independently deliverable outcomes. F refers to requirements. T, G, X, and H refer to the [gap inventory](research.md) and matching verification items. Update help, Skill, and tests at each stage. Document limitations for anything that has yet to pass.
 
-## 评审前
+## Before review
 
-- [x] 对照 0.1.1、上游桌面代码、文档与截图，盘点 12 种可创建标签、固定文档页及 18 组应用操作。
-- [x] 用隔离实例核实已有 CLI 的失败表现、原生标签行为、混合布局与样例字段。结果见[现场探查](research.md)。
-- [x] 写明分期、命令、已知限制、依赖和验收条件。
-- [x] 用户于 2026-12-17 批准 r1 的 A、B、C 和实车连接。未勾选项含已实现但尚未完成全部验收的功能，详细状态见验收记录。
+- [x] Compare 0.1.1 with upstream desktop code, docs, and screenshots. Inventory 12 creatable types, the fixed Documentation tab, and 18 groups of app operations.
+- [x] Verify existing CLI failures, native tabs, mixed layouts, and sample fields in isolation. See [local probes](research.md).
+- [x] Document stages, commands, known limits, dependencies, and acceptance criteria.
+- [x] The user approved r1 stages A, B, C, and robot connection support on 2026-12-17. Unchecked items include implemented features with incomplete verification. See the report for details.
 
-## A · 先让现有工作区可用
+## A · Support existing workspaces
 
-- [x] A1 · F01、F10。建立统一标签描述，保留已有别名，覆盖 T00–T12。离线列类型，在线检查能力，替换 snapshot 中静态推荐。未知类型保留 ID 和只读诊断。
-- [x] A2 · F02、G01。按 UUID 扩展管理操作，处理选中位置、重排、标题、单例复用、固定页、最后一页、外部关联和并发编辑。分别验收可新建与可管理。
-- [ ] A3 · F07、G08。逐类型校验同版单 Hub 布局，实现 inspect、预检、恢复、回读及有条件回滚。用含非默认相机的混合布局验证，写明媒体和临时控件的损失。
-- [ ] A4 · F03、F05–F08。用临时受管实例调查视频路径、原生导出落盘、多窗口、偏好与回环模式的实际接口。记录每项的可调用入口、完成信号、失败信号、取消方式和 GUI 交接条件。若需更改上游或新增桥接，先提交修订方案。
-- [ ] A5 · 验收 12 种创建与管理、T00 保护、0.1.1 既有布局及混合布局。通过后可交付 A，逐页展示配置和结果的能力仍按实情标注。
+- [x] A1 · F01, F10. Define a common tab catalog for T00–T12, preserving aliases. List types offline, check capabilities online, and replace static snapshot recommendations. Keep IDs and read-only diagnostics for unknown types.
+- [x] A2 · F02, G01. Extend UUID management for selection, reordering, titles, singleton reuse, fixed tabs, the last tab, external links, and concurrent edits. Verify creation and management separately.
+- [ ] A3 · F07, G08. Validate same-version single-Hub layouts per type. Implement inspection, preview, restore, readback, and conditional rollback. Test mixed layouts with nondefault cameras and document losses of media and temporary controls.
+- [ ] A4 · F03, F05–F08. Probe video paths, native export writes, multiple windows, preferences, and loopback modes in a temporary managed instance. Record entry points, completion and failure signals, cancellation, and GUI handoffs. Submit a revised design first if upstream changes or a new bridge are needed.
+- [ ] A5 · Verify creation and management for 12 types, T00 protection, existing 0.1.1 layouts, and mixed layouts. Deliver A once these pass. Record actual configuration and readback capability per tab.
 
-## B · 能配置，也能读分析结果
+## B · Configure views and read analysis results
 
-- [x] B1 · F03、G02。提取四个既有适配器的公共操作，先回归旧命令。实现按选项定义校验、父子关系、批量应用、过期检测、读回与只读分页。
-- [x] B2 · F04、G03、G04、G10。实现树和时刻查询、侧栏定位、控制面板、时间轴及段落选择。建立同一时刻、多字段、加载中和缺值的比对样本。
-- [x] B3 · F03、T09、T08。先用底盘与手柄做端到端对比。覆盖目标与实测、轮序、角度单位、手柄布局和输入缺失。
-- [ ] B4 · F03、F06、T04、T05、T06、T12。完成表格、控制台、统计和元数据。验证分页、定位、文本导出、误差父子项、分桶及来源列。
-- [ ] B5 · F03、T01、T02、T03、T10、T11。补齐图表、场地、机构及点集。分别处理单位、滤波、特殊角色、动态资产、坐标、相机和子项排序。
-- [ ] B6 · F03、T00、T07。发现文档位置。依据 A4 接入本地视频处理、同步、播放、逐帧和诊断。已加载媒体可控与自动打开文件分别验收。
-- [ ] B7 · 逐页完成 GUI 到 CLI、CLI 到 GUI、布局往返和缺失依赖测试。超大结果验证分页一致性。只有跨页复盘能在同一来源与时间下复现，才记录主工作流通过。
+- [x] B1 · F03, G02. Extract shared operations from the four existing adapters and run regression tests on the existing commands first. Validate against option definitions. Support parent-child relationships, batch application, stale detection, readback, and read-only paging.
+- [x] B2 · F04, G03, G04, G10. Implement trees, time queries, sidebar navigation, panels, timeline, and segment selection. Prepare comparisons for simultaneous samples, multiple fields, loading, and missing values.
+- [x] B3 · F03, T09, T08. Start end-to-end comparisons with drivetrain and joysticks. Cover targets versus measurements, wheel order, angular units, joystick layouts, and absent inputs.
+- [ ] B4 · F03, F06, T04, T05, T06, T12. Complete Table, Console, Statistics, and Metadata. Verify paging, navigation, text export, error relationships, bins, and source columns.
+- [ ] B5 · F03, T01, T02, T03, T10, T11. Complete graphs, fields, mechanisms, and points. Handle units, filtering, special roles, dynamic assets, coordinates, cameras, and child order.
+- [ ] B6 · F03, T00, T07. Discover documentation location. Use A4 to integrate local video processing, synchronization, playback, frame stepping, and diagnostics. Verify loaded-media control and automatic file opening separately.
+- [ ] B7 · Test GUI-to-CLI and CLI-to-GUI behavior, layout round trips, and missing dependencies per tab. Verify consistent paging for large results. Pass the main workflow only when cross-tab review is reproducible with the same source and time.
 
-## C · 补齐数据与工作区流程
+## C · Complete data and workspace workflows
 
-- [ ] C1 · F05、G05。扩展本地格式、关联文件、替换和追加。为每个来源记录对齐、前缀、加载及错误。多日志复跑 B 的统计、图表和元数据。
-- [ ] C2 · F05、G06。分模式验证回环连接、订阅、重连、失效与断开。不能验证回环目标的模式保持不可用。
-- [ ] C3 · F06、G07。接入原生导出，验证采样、范围、进度、取消、落盘及内容。对临时目录清理和已有文件保护做故障测试。
-- [ ] C4 · F07、G01、G08、G09、G10。完成窗口目标识别、卫星关联、截图、位置和显示设置、多窗预检、恢复及部分失败处理。
-- [ ] C5 · F08、G11、G12、H01。只读列偏好、资产、依赖与帮助，再逐项开放已验证的白名单修改。检查跨窗广播、隐私与无焦点抢占。
-- [ ] C6 · 使用同版两份日志完成比较、导出、重开与工作区恢复。每项受限能力记录实际阻碍、GUI 入口和拟议跟进方式。
+- [ ] C1 · F05, G05. Expand local formats, companion files, replacement, and append. Record alignment, prefix, loading, and errors per source. Repeat B's statistics, graph, and metadata checks with multiple logs.
+- [ ] C2 · F05, G06. Verify loopback connection, subscriptions, reconnection, invalidation, and disconnect per mode. Keep modes unavailable when their loopback target cannot be verified.
+- [ ] C3 · F06, G07. Integrate native export. Verify sampling, scope, progress, cancellation, file writes, and contents. Inject failures to check temporary directory cleanup and protection of existing files.
+- [ ] C4 · F07, G01, G08, G09, G10. Complete window targeting, satellite links, screenshots, placement and display settings, multi-window preflight, restore, and partial failure handling.
+- [ ] C5 · F08, G11, G12, H01. List preferences, assets, dependencies, and help read-only first. Enable verified allowlisted changes individually. Check cross-window broadcasts, privacy, and focus preservation.
+- [ ] C6 · Use two same-version logs for comparison, export, reopening, and workspace restore. Document the actual blocker, GUI entry, and proposed follow-up for each limited capability.
 
-## 每次交付 · F10
+## Every delivery · F10
 
-- [x] 同步 CLI 分组帮助、README、`skills/ascope/SKILL.md` 与 `references/data.md`、`references/views.md`。示例先读能力再执行，覆盖多窗口显式选定、缺失字段、只读回退、视频限制与失败后复查。保留 npm、npx、项目级和用户级安装方式。
-- [ ] 在现有 CI 矩阵运行单元测试和打包安装检查。独立记录各平台桌面实测、跳过项与原因。只提交可再分发的脱敏样本，排除日志、个人路径、凭据及临时产物。
-- [x] 维护[验收记录](report.md)，按具体操作标注支持程度。核对 0.1.1 行为、JSON、错误码和升级指引。提交、推送和发布按实际授权执行。
+- [x] Update grouped CLI help, README, `skills/ascope/SKILL.md`, `references/data.md`, and `references/views.md`. Examples check capabilities before acting. Cover explicit multi-window targets, missing fields, read-only fallback, video limitations, and checks after failure. Retain npm, npx, project, and user installation paths for this revision.
+- [ ] Run unit tests and package installation checks on the existing CI matrix. Record actual desktop results and skips per platform with reasons. Commit only sanitized redistributable fixtures. Exclude logs, private paths, credentials, and temporary artifacts.
+- [x] Maintain the [verification record](report.md) with support per operation. Check 0.1.1 behavior, JSON, error codes, and upgrade guidance. Commit, push, and publish within actual authorization.
 
-## D · 独立后续评审 · F09
+## D · Separate follow-up review · F09
 
-- [x] X01 中的实车观察入口已实现，回环端点验证了连接、读值、重连和断开。未连接真实设备。
-- [ ] X01 的独立 DS 观察。X02 远端列表和下载。分别说明网络目标、授权范围、超时、断开和本地文件策略。
-- [ ] X03 把历史重发布和在线调参分别评估。先设计预览、写入范围、租期、停止与异常退出，再做隔离验证。
-- [ ] X04 在线视频的授权、选择、缓存与下载。X05 XR 服务的绑定范围、关联、校准、可见性与关闭。分别验证网络、隐私和清理条件。
-- [ ] A 至 C 默认只暴露这些能力的限制和安全入口。不得因某项 D 获准就开启其他项。
+- [x] Implemented X01 robot observation entry point. Loopback verified connection, reads, reconnection, and disconnect. No real device connection.
+- [ ] X01 independent DS observation and X02 remote listing and download. Specify network targets, authorization, timeouts, disconnection, and local file handling separately.
+- [ ] X03 Evaluate historical republishing and live tuning separately. Design preview, write scope, leases, stop, and abnormal exit before isolated verification.
+- [ ] X04 Network video authorization, selection, caching, and downloads. X05 XR service binding, pairing, calibration, visibility, and shutdown. Verify network, privacy, and cleanup conditions separately.
+- [ ] By default A through C expose only limitations and safe entry points for these features. Approval for one D item never enables the others.

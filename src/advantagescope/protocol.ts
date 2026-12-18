@@ -2,7 +2,7 @@ import type { Options } from "../core/result.js";
 
 export const version = "27.0.0-alpha-6";
 
-// 只传递可序列化的数据。应用的私有对象由 CDP 在目标窗口内解析。
+// Pass only serializable data across CDP. Resolve private app objects inside the target window.
 export type Request = {
   command: string;
   words: string[];

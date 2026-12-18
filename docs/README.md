@@ -1,13 +1,30 @@
-# 开发文档索引
+# Developer documentation
 
-[用户指南](../README.md) 讲如何使用已分发的工具。[贡献入口](../AGENTS.md) 说明修改仓库的顺序。只需阅读当前任务涉及的页面。
+The [user guide](../README.md) covers the distributed CLI and Skill. Start with the [contributor workflow](../AGENTS.md) when changing the repository. Use the pages relevant to your task.
 
-| 问题 | 去哪里 |
+| Question | Where to look |
 | --- | --- |
-| 这次要写什么、等谁确认 | [变更分类](guidance/spec.md) → [可复制模板](reference/spec-templates.md) |
-| 怎样同时做两项改动 | [工作区与 PR](guidance/git.md) |
-| 怎样证明 CLI、Skill 和桌面行为一致 | [验收矩阵](guidance/verification.md) |
-| 去哪里看历史决策 | [任务档案规则](../specs/AGENTS.md) |
-| 如何发布已经验收的包 | [发布指南](guidance/publishing.md) |
+| What should I write and who needs to approve it? | [Change classification](guidance/spec.md) and [spec templates](reference/spec-templates.md) |
+| How do I work on two changes at once? | [Worktrees and pull requests](guidance/git.md) |
+| Where does a command run? | [Architecture map](../ARCHITECTURE.md) and [source guidelines](../src/AGENTS.md) |
+| How do I update the bundled Skill? | [Skill maintenance](guidance/skill.md) |
+| How do I verify the CLI, Skill, and desktop together? | [Verification matrix](guidance/verification.md) and [test guidelines](../test/AGENTS.md) |
+| Where can I find earlier decisions? | [Task records](../specs/AGENTS.md) |
+| How do I publish a verified package? | [Publishing guide](guidance/publishing.md) |
 
-维护时把操作流程放进 guidance，把可复用的模板和查询表放进 reference。具体任务的计划、取舍和验证结果留在 specs。长期有效的开发约束放在最近的 AGENTS.md，其他页面通过相对链接引用。避免把同一检查表抄到多处。
+## Design history
+
+Earlier specs preserve the requirements and verification limits of each revision. Use the [current user guide](../README.md) and `ascope --help` for supported commands.
+
+| Topic | Records |
+| --- | --- |
+| Initial CLI and Skill | [Design](../specs/20261216-ascope/plan.md) and [verification](../specs/20261216-ascope/report.md) |
+| Platform support and MIT licensing | [Cross-platform spec](../specs/20261216-cross-platform/spec.md) |
+| Desktop automation | [GUI inventory](../specs/20261216-gui-parity/research.md) and [tested features](../specs/20261216-gui-parity/report.md) |
+| Renderer bundles and module boundaries | [Architecture refactor](../specs/20261217-architecture/spec.md) |
+| Global CLI updates and user Skills | [Update contract](../specs/20261217-cli-auto-update/spec.md) and [verification](../specs/20261217-cli-auto-update/report.md) |
+| Platform selection in CI | [PR workflow spec](../specs/20261217-pr-ci/spec.md) |
+
+## Maintaining these docs
+
+Keep workflows in `guidance/` and reusable templates or lookup tables in `reference/`. Keep task-specific plans, trade-offs, and results in `specs/`. Put lasting development constraints in the nearest `AGENTS.md` and link to them with relative paths. Maintain a single copy of each checklist.

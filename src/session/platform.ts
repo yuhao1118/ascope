@@ -88,7 +88,7 @@ export function discover(input?: string, platform = process.platform, dirs = inp
   return [...apps][0];
 }
 
-// 将进程启动时间和命令行一起保存，避免 PID 被系统复用时误停其他实例。
+// Record the start time and command line together to avoid stopping a different process after PID reuse.
 export function identity(pid: number): string {
   if (!Number.isSafeInteger(pid) || pid < 2) return "";
   try {
@@ -121,7 +121,7 @@ export function identity(pid: number): string {
     if (process.platform === "linux") {
       const dir = "/proc/" + pid;
       const stat = fs.readFileSync(dir + "/stat", "utf8");
-      // comm 可包含空格或括号，字段 22 是进程启动时刻。
+      // comm can contain spaces or parentheses. Field 22 holds the process start time.
       const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
       if (fields[0] === "Z") return "";
       const args = fs
@@ -132,7 +132,7 @@ export function identity(pid: number): string {
       return fields[19] + " " + args;
     }
     return execFileSync("/bin/ps", ["-ww", "-p", String(pid), "-o", "lstart=,command="], {
-      // ps 在 C locale 下会转义中文路径，导致会话身份在不同终端间不一致。
+      // In the C locale, ps escapes non-ASCII paths, so the same session can look different across terminals.
       env: { ...process.env, LC_ALL: "en_US.UTF-8" },
       encoding: "utf8",
     }).trim();

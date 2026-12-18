@@ -4,7 +4,7 @@ import { createBinder } from "./bindings.js";
 import { fail, type Draft } from "./draft.js";
 import { setValues } from "./settings.js";
 
-// 配方只允许向前引用，先校验整体结构，再按顺序解析父子关系。
+// Validate the recipe first. Each child must reference a parent already defined in the binding list.
 function applyRecipe(
   draft: Draft,
   recipe: Request["recipe"],
@@ -43,7 +43,7 @@ function applyRecipe(
   }
 }
 
-// 这里只操作草稿。引用顺序和父子关系必须在调用原生 restoreState 前通过检查。
+// Edit only the draft. Check reference order and parent relationships before calling native restoreState.
 export function edit(draft: Draft, { words, opts, command, types, settings, recipe }: Request) {
   const { lists, lookup, itemOf, fields, axes, before, game, type, next } = draft;
   const { bind, added } = createBinder(draft);

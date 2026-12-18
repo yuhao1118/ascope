@@ -1,6 +1,6 @@
 import { Tab } from "../../core/catalog.js";
 
-// 对指定时刻的单帧读取只临时覆盖同步取时函数。保留原始属性描述符。
+// Override the synchronous time getter for one frame only, preserving its original property descriptor.
 export function readFrame(tab: any, cursor: number, meta: object) {
   const w = window as any,
     s = w.selection,
