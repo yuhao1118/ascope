@@ -1,17 +1,17 @@
-# 如何选择 spec
+# Choosing a spec
 
-从影响面和失败代价判断。一次需求维护一个当前版本。先做只读调研，定位用户路径、现有契约和可复现的验证方式。
+Assess the scope and cost of failure. Maintain one current revision per request. Begin with read-only research to identify the user workflow, existing contracts, and a reproducible way to verify the result.
 
-| 模式 | 适用例子 | 需要的记录 |
+| Track | Typical changes | Required records |
 | --- | --- | --- |
-| Full | 新命令族、跨进程架构、会话所有权、协议或运行时依赖变化 | spec、research、plan、tasks、test-plan，验收后补 report |
-| Lite | 范围明确的单个命令修复、局部 Skill 行为变更 | spec 内含调研和方案，另写 tasks、test-plan，结果回填 spec |
-| 快速路径 | 错字、导航链接或已有测试保护的局部整理，目标清楚且不变更行为、协议或安全边界 | 在工作说明中写范围和理由，交付写验证结果 |
+| Full | New command family, cross-process architecture, session ownership, protocol, or runtime dependencies | `spec`, `research`, `plan`, `tasks`, `test-plan`, then `report` after verification |
+| Lite | A well-defined fix to one command or a localized change to Skill behavior | `spec` with research and design, separate `tasks` and `test-plan`, then results in the spec |
+| Fast track | Typos, navigation links, or local cleanup covered by tests, with clear scope and unchanged behavior, protocol, and safety boundaries | Explain scope and rationale in the work summary and report verification on delivery |
 
-Full 和 Lite 使用 [模板](../reference/spec-templates.md) 和 [目录约定](../../specs/AGENTS.md)。向用户呈现目标、排除项、方案、验收和未决选择，等当前版本明确确认后实施。编写 spec 和创建隔离工作区本身可先进行。用户明确要求跳过时记录指示，仍需验收。
+For Full and Lite, use the [templates](../reference/spec-templates.md) and [directory conventions](../../specs/AGENTS.md). Present the goals, exclusions, approach, acceptance criteria, and open decisions to the user. Wait for explicit approval of the current revision before implementation. You may write the spec and create an isolated worktree first. If the user explicitly asks to skip this step, record that instruction and still verify the change.
 
-## 变更时如何处理
+## Revisions
 
-- 已批准范围内的实现修正直接更新任务和测试。对外接口、范围、关键方案或验收标准变化时递增版本，列出差异，暂停受影响部分并重新确认。
-- 快速路径一旦触及公开行为就重新分类。例如修正帮助里的拼写可直接做，把参数从可选改为必需则要说明脚本兼容性和退出码。
-- 方案评审解决要做什么。PR 评审核对实际改动和证据。任何一项通过都不自动触发合并或发版。
+- For corrections within the approved scope, update tasks and tests directly. If the public interface, scope, key approach, or acceptance criteria change, increment the revision, summarize the differences, and pause affected work for renewed approval.
+- Reclassify a fast-track change as soon as it affects public behavior. Fixing a spelling error in help qualifies for the fast track. Making an optional argument mandatory requires reviewing script compatibility and exit codes.
+- Design review establishes what to build. PR review checks the actual changes and evidence. Neither approval triggers a merge or release.

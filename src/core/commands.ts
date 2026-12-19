@@ -1,4 +1,4 @@
-// 命令签名同时供解析与帮助使用。! 表示必需选项，... 表示可重复的位置参数。
+// Parsing and help share these signatures. ! marks a required option and ... a repeatable positional argument.
 type Signature = [arguments: string, options: string, description: string];
 
 export const commands: Record<string, Signature> = {

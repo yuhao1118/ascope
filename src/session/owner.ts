@@ -23,7 +23,7 @@ export function matches(owner: Owner, profile: string, current = identity(owner.
   );
 }
 
-// PID 可被复用。必须同时核对启动身份、配置目录和调试端点。
+// PIDs can be reused. Verify process identity, profile directory and debug endpoint together.
 export async function readOwner(file: string, profile: string, command: string, left: Remaining) {
   if (!fs.existsSync(file)) return;
   const record = JSON.parse(fs.readFileSync(file, "utf8")) as Owner;

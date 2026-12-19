@@ -1,4 +1,4 @@
-// 页面操作的唯一导出清单。构建脚本和 CDP 共用这里的名字。
+// The build script and CDP use this list of named renderer entry points.
 export { hub } from "./hub.js";
 export { timeline } from "./timeline.js";
 export { tabs } from "./tabs.js";

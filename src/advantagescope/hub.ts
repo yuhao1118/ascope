@@ -4,7 +4,7 @@ import { listTabs } from "./tabs.js";
 import { sourceStatus } from "./status.js";
 import { capabilities } from "./capabilities.js";
 
-// 等待解码完成及两次绘制。期间若目标发生变化，禁止以旧标签标注新截图。
+// Wait for decoding and two paint cycles. If the target changes, discard the capture to avoid mislabeling it.
 async function prepareCapture(timeout: number) {
   const w = window as any,
     t = w.tabs;

@@ -1,26 +1,26 @@
-# 拆分 CLI 与页面适配层
+# Separate CLI orchestration from the renderer adapter
 
-2026-12-17 · r1 · 基线 55bba22 · 实施范围由用户指定，方案见 [代码地图](../../ARCHITECTURE.md)。
+2026-12-17 · r1 · Baseline `55bba22` · The user specified the scope. See the [architecture map](../../ARCHITECTURE.md) for the design.
 
-## 痛点和边界
+## Problems and boundaries
 
-视图编辑的 531 行同时处理控件枚举、候选状态和回滚。Hub 的 362 行混合了状态、时间轴和标签。参数分散于两个年代的目录，入口嵌套锁、连接和业务分支。直接拆出导入函数会在 CDP 传输时丢失闭包。
+The 531-line view editor handled control discovery, proposed state, and rollback together. The 362-line Hub mixed status, timeline, and tab operations. Arguments were split between two generations of command catalogs. The entry point nested locks, connections, and command logic. Simply extracting imported functions would lose their closures during CDP transport.
 
-保留现有 CLI 语法、JSON、退出码、只读和所有权限制。使用构建期页面打包，复用正常 TypeScript 模块边界，保持零运行时依赖。工作流文档单独开发。此次不升级应用、不新增 GUI 操作、不发布。
+Preserve existing CLI syntax, JSON, exit codes, read-only restrictions, and ownership checks. Bundle renderer operations at build time to retain normal TypeScript module boundaries and zero runtime dependencies. Develop workflow documentation separately. App upgrades, new GUI operations, and publication are out of scope.
 
-## 顺序与验证
+## Sequence and verification
 
-1. 固定运行边界与源码导航，再集中命令元数据和 Node 编排。
-2. 建立页面入口清单，按视图、布局、Hub、数据、工作区拆分，补齐跨边界注释和格式检查。
-3. 比较重构前后的帮助与离线输出，增加无 Node 上下文的页面入口测试，跑全量单测、打包安装和隔离桌面回归。失败时以回读状态判断是否恢复。
+1. Document execution boundaries and source navigation, then consolidate command metadata and Node orchestration.
+2. Define a renderer entry point list. Separate views, layouts, Hub, data, and workspace operations. Add comments at process boundaries and formatting checks.
+3. Compare help and offline output before and after refactoring. Test renderer entry points in a context without Node. Run the full unit suite, package installation, and isolated desktop regressions. Verify recovery after failures by reading state back.
 
-## 验收记录
+## Verification record
 
-2026-12-17 · 方案 0bdb12b，代码 63ffc30。原有 GUI 功能的历史验收保留在[单独报告](../20261216-gui-parity/report.md)。
+2026-12-17 · Design `0bdb12b`, implementation `63ffc30`. Earlier GUI verification is preserved in a [separate report](../20261216-gui-parity/report.md).
 
-- 入口由 173 行减至 17 行。视图事务、Hub 和布局入口分别为 78、67 和 101 行。命令目录按功能合并，92 条命令的帮助内容按行排序后与基线一致。顺序改为同组相邻。
-- macOS arm64、Node 22.23.2，干净安装依赖，格式检查、编译、32 项普通测试通过。新增测试包括页面包在独立上下文中执行、命令路由、离线布局一致性、失败回滚和数据源替换保护。
-- 对照本地旧版 0.2.0 包的版本、标签目录、缺失布局、非法速度和无效 IP，JSON、stderr 和退出码一致。
-- AdvantageScope WPILib 27.0.0-alpha-6，使用 README 指定的 452 字段日志。源码构建及临时离线安装的 npm 包各执行一次完整桌面套件，均通过。临时项目的 Skill 内容和许可证比对通过。
-- 与工作流分支 5940df9 的候选合并树无冲突。单独导出候选树，执行 npm ci、格式检查、npm pack 和普通测试，32 项通过。包内含 13 个独立页面入口，不含仓库开发规则。
-- 未接入实车，未在 Windows 或 Linux 图形桌面运行。esbuild 和 Prettier 只作为开发依赖。没有发布 npm 版本。
+- The entry point shrank from 173 lines to 17. The view transaction, Hub, and layout entry points now contain 78, 67, and 101 lines respectively. The catalog groups related commands together. Sorted help lines for all 92 commands matched the baseline.
+- On macOS arm64 with Node.js 22.23.2, a clean dependency install, formatting checks, compilation, and 32 ordinary tests passed. New coverage included isolated renderer bundles, command routing, offline layout consistency, rollback, and source replacement guards.
+- Compared with the earlier local 0.2.0 package, JSON, stderr, and exit codes matched for version, tab catalog, missing layout, illegal speed, and invalid IP.
+- With AdvantageScope WPILib 27.0.0-alpha-6 and the README's 452-field log, the full desktop suite passed once against the source build and once against an npm package installed offline in a temporary directory. Skill contents and the license in the temporary project matched.
+- The candidate merge with workflow branch `5940df9` had no conflicts. In a separate export of the merge tree, `npm ci`, formatting checks, `npm pack`, and all 32 ordinary tests passed. The package included 13 standalone renderer entry points and excluded repository development rules.
+- No real robot connection or Windows or Linux graphical desktop run took place. esbuild and Prettier remained development dependencies. No npm release was published.

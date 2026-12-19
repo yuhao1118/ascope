@@ -1,7 +1,7 @@
-# 任务档案
+# Task records
 
-按 [分类规则](../docs/guidance/spec.md) 选择深度，在 specs/YYYYMMDD-英文短名/ 维护 [当前模板](../docs/reference/spec-templates.md) 对应的 Markdown 文件。
+[Classify the change](../docs/guidance/spec.md) and use the [current templates](../docs/reference/spec-templates.md) to maintain Markdown files under `specs/YYYYMMDD-short-english-name/`.
 
-- 目录名使用首次立项日。修订沿用原目录，spec.md 写清版本、状态、基线、确认依据和变更记录。计划、任务、测试同步更新。
-- 历史任务只作背景。后续需求新建目录并链接旧决策，保留当时的验收结果。
-- 报告区分源码、安装包和真实桌面。用可复现的条件描述私有日志和机器设置。原始文件、敏感地址及终端凭据留在本地。
+- Use the date the task began. Keep revisions in the same directory. Record the revision, status, baseline, approval evidence, and change history in `spec.md`. Update the plan, tasks, and tests together.
+- Treat historical tasks as background. Start a new directory for a subsequent request, link the earlier decisions, and preserve the original verification results.
+- Distinguish source builds, installed packages, and desktop runs in reports. Describe reproducible conditions for private logs and machine settings. Keep raw files, sensitive addresses, and terminal credentials local.

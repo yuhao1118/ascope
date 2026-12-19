@@ -1,5 +1,5 @@
-# 分发 Skill 的维护
+# Maintaining the bundled Skill
 
-skills/ascope/ 是安装给使用者的内容。SKILL.md 保留适用条件、首个调用和常见路径，细节按需链接到 references。仓库开发流程留在 [开发文档](../README.md)。
+Users install the contents of [skills/ascope/](../../skills/ascope/). Keep the use cases, first command, and common workflows in [SKILL.md](../../skills/ascope/SKILL.md). Link to details in `references/` as needed. Keep repository workflows in the [developer documentation](../README.md).
 
-改动时逐项对照构建后的 --help、JSON 结果和权限边界。核对示例中的参数顺序、引用来源、失败后的恢复操作和版本。按 [安装包验证](verification.md) 检查临时用户目录里安装的完整副本，避免覆盖用户已有 Skill。
+Check each change against the built CLI's `--help`, JSON results, and permission boundaries. Verify argument order, the source of referenced IDs and values, recovery steps, and versions. Follow the [package checks](verification.md#package-checks) to compare the entire installed copy in a temporary home directory. Leave existing user Skills untouched.

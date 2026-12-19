@@ -2,7 +2,7 @@ import type { Request } from "../advantagescope/protocol.js";
 import type { Client } from "../cdp/client.js";
 import { setTimeout as delay } from "node:timers/promises";
 
-// 启动和确认分开发送。轮询期间用户可能切换连接或替换日志。
+// Start and confirm separately because the user can switch connections or replace logs while we poll.
 export async function startSource(client: Client, request: Request) {
   const pending = await client.native("changeSource", request);
   if (pending.error || pending.dryRun || pending.state) return pending;

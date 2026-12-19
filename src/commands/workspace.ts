@@ -19,7 +19,7 @@ type Session = { client: Client; id: string; old: any; revision?: string; after?
 export async function allWindows(context: Context, request: Request, left: Remaining) {
   if (!context.profile || request.opts.window)
     usage("--all-windows requires a managed session without --window");
-  // 固定加锁顺序。快照和预检覆盖所有窗口后才开始写入。
+  // Lock windows in a fixed order. Snapshot and validate all of them before the first write.
   const targets = [...context.hubs].sort((a, b) => a.id.localeCompare(b.id));
   if (!targets.length) throw new Failure("WINDOW", "No Hub ready", 3);
   const sessions: Session[] = [];
@@ -110,7 +110,7 @@ async function restoreWorkspace(
     return { error: "STALE_REF", message: "Workspace changed" };
   if (request.opts["dry-run"]) return { dryRun: true, revision, windows: preview };
 
-  // 按逆序回滚已经成功的窗口。若用户在此期间改动了它，版本校验会阻止覆盖。
+  // Roll back successful writes in reverse order. Revision checks protect intervening user edits.
   const done: string[] = [];
   try {
     for (const [i, s] of sessions.entries()) {

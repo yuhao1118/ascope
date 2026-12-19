@@ -8,7 +8,7 @@ import { exportData } from "./export.js";
 import { startSource } from "./source.js";
 import { save } from "./files.js";
 
-// 文件写入、窗口管理和跨请求协调留在 Node。页面操作只返回数据。
+// Keep file writes, window management and cross-request coordination in Node. Renderer operations return data.
 export function operationFor(command: string): Operation {
   if (["view export", "view read", "view jump"].includes(command)) return "readView";
   switch (command.split(" ")[0]) {

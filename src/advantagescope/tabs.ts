@@ -17,7 +17,7 @@ export function listTabs(names: string[], native: any) {
   }));
 }
 
-// UUID 用于定位。索引只在本次同步操作内有效，移动后按新位置回读。
+// Resolve tabs by UUID. Indices last only for this synchronous operation, so read the new position after a move.
 export function tabs({ command, words, opts, types: names }: Request, native: any) {
   const t = (window as any).tabs;
   const [arg, arg2] = words;

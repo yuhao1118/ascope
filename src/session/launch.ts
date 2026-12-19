@@ -13,7 +13,7 @@ import { probe, version } from "../advantagescope/protocol.js";
 import { matches } from "./owner.js";
 import { windows } from "./windows.js";
 
-// 启动时由应用直接读取配置，必须先离线检查布局和窗口边界。
+// The app reads configuration at launch. Validate the layout and window bounds offline first.
 function prepareProfile(profile: string, opts: Options, assets?: string) {
   let initial;
   if (opts.layout) {
@@ -84,7 +84,7 @@ export async function launch(appPath: string, profile: string, file: string, opt
   });
   child.unref();
 
-  // 直到端点、窗口数量和探针都就绪，才原子写入 owner 文件。
+  // Write the owner file atomically once the endpoint, expected windows and probes are ready.
   try {
     const pid = child.pid!;
     const { port, browser } = await waitForHub(child, portFile, initial, left);
@@ -107,7 +107,7 @@ export async function launch(appPath: string, profile: string, file: string, opt
   }
 }
 
-// Electron 先写入调试端口，稍后才创建各窗口。两者都必须属于这次启动。
+// Electron writes the debug port before creating windows. Both must belong to this launch.
 async function waitForHub(
   child: ChildProcess,
   portFile: string,

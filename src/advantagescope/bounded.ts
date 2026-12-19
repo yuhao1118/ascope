@@ -1,4 +1,4 @@
-// 在页面内限制返回体大小，避免经 CDP 复制整份日志。显式编码 JSON 不支持的数值。
+// Limit results in the renderer so CDP never copies the entire log. Encode numbers that JSON cannot represent.
 export function bounded(value: unknown, message = "Narrow fields or reduce --limit") {
   const json = JSON.stringify(value, (_, v) =>
     typeof v === "number" && !Number.isFinite(v) ? { nonFinite: String(v) } : v,

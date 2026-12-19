@@ -1,15 +1,15 @@
-## 目标和范围
+## Goal and scope
 
-<!-- 用户路径、排除项、关联 spec 与确认版本，或快速路径理由。 -->
+<!-- Describe the user workflow, exclusions, linked spec and approved revision, or why the fast track applies. -->
 
-## 改动与风险
+## Changes and risks
 
-<!-- 公共接口、CLI 与 Skill 一致性、兼容性、失败恢复。 -->
+<!-- Cover public interfaces, CLI and Skill consistency, compatibility, and recovery from failures. -->
 
-## 验收证据
+## Verification
 
-<!-- 写实际命令、基线和结果。按需区分普通测试、安装包、桌面、回环与实车，列出未测项及原因。 -->
+<!-- Record the baseline, commands, and results. Distinguish ordinary tests, package checks, desktop runs, loopback, and real hardware as applicable. Explain any gaps. -->
 
-## 合入条件
+## Merge requirements
 
-<!-- 目标分支、依赖 PR、CI 状态和待评审事项。 -->
+<!-- List the target branch, prerequisite PRs, CI status, and outstanding review questions. -->

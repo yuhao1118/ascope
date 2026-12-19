@@ -1,6 +1,6 @@
 import type { Request } from "./protocol.js";
 
-// 仅列出公开选项，敏感值只返回是否配置。外接实例不可写。
+// Expose only public options. Report only the presence of secrets and reject writes to attached instances.
 export async function preferences(
   { command, words, opts, modes }: Request,
   wait: (check: () => boolean) => Promise<boolean>,

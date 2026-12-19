@@ -1,6 +1,6 @@
 import type { Request } from "../protocol.js";
 
-// 本地视频选择依赖用户操作。请求对话框与媒体已就绪是两种状态。
+// The user must choose a local file. Opening the picker does not mean the media is ready.
 export function video({ command, words, opts, types }: Request, tab: any, n: any) {
   const w = window as any,
     t = w.tabs,

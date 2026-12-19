@@ -1,4 +1,4 @@
-// 历史索引和实时连接有各自的状态机。切换期间不能仅凭残留字段认定已连接。
+// Track indexing and live connections separately. Fields from a previous source can survive a switch.
 export function sourceStatus(modes: string[], native: any) {
   const w = window as any,
     s = w.selection;

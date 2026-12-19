@@ -11,7 +11,7 @@ export function stale(): never {
   return fail("STALE_REF", "Refresh view show before retrying");
 }
 
-// 绑定 ID 只在原始快照内有效。所有修改先作用于 next，直到事务提交。
+// Binding IDs belong to the original snapshot. Keep edits in next until the transaction commits.
 export function createDraft(tab: any, types: string[], n: any) {
   const { type, controller: c, renderer: r } = tab;
   const id: string = c.UUID;

@@ -1,7 +1,7 @@
 import { bounded } from "../bounded.js";
 import type { Request } from "../protocol.js";
 
-// 同一批字段以同一时刻采样，缺失字段逐项报告。
+// Sample every field at the same instant and report missing values per field.
 export async function sampleFields({ words, opts, timeout }: Request, n: any) {
   const w = window as any,
     log = w.log,

@@ -1,77 +1,77 @@
-# 验收计划
+# Verification plan
 
-r1 · [需求](spec.md) · [功能清单](research.md) · [记录结果](report.md)
+r1 · [Requirements](spec.md) · [Feature inventory](research.md) · [Recorded results](report.md)
 
-本文定义实施后的测试。已实施项的实际结果见验收记录。0.1.1 的探查只建立对照基线。
+This document defines post-implementation tests. See the report for actual results. The 0.1.1 probes establish only a comparison baseline.
 
-## 测试环境与对照方法
+## Environment and comparison method
 
-1. 复用 Node 测试与现有 CI。在独立目录执行 `npm ci`、`npm run build`、`npm test`。桌面测试需设置 `ASCOPE_APP`、`ASCOPE_LOG` 后执行 `npm run test:desktop`，可用 `ASCOPE_BIN` 指向安装包中的入口。记录操作系统、架构、Node、CLI 与应用版本。不同构建分别记录。
-2. 用各平台临时用户目录及独立的 `--session` 运行，所有调用显式传同一会话名。两窗以上显式指定 `--window`，跨页操作传 `--tab`。只清理测试创建的进程、配置和文件。外接实例的保护测试使用另一个测试实例。全程不需要真实设备、个人凭据或公网写入。
-3. L1 使用调研中的 452 字段 WPILOG 复测。L2 用可分发的合成或脱敏日志补足不同起点、重复时间戳、缺值、类型冲突、DS、Metadata、图形和统计已知值。L3 准备每种格式及其损坏、缺组件、无许可样本。M1 准备已知帧率和同步点的本地短视频。W1 为旧 CLI 可读布局，W2 为同版 GUI 保存的全部 13 类混合布局，W3 包含两窗及关联卫星。固定数据、单位、视角与时间，各样本独立标注可用性。
-4. 先从上游 GUI 配置并记录状态、可见输出与对应原生数据，再用 CLI 读取。在新实例用 CLI 重建，核对 GUI、原生保存状态和重载结果。原生界面可由测试者预置，CLI 路径不得移动系统鼠标。截图只辅助比对。枚举、顺序、引用、计数和字符串精确相等，数值用原生未舍入值，显示值按 GUI 精度。相机等浮点量测试前按字段记录容差，禁止用放宽容差掩盖缺失状态。
-5. 每次记录实际输入、命令、退出码、去敏 JSON、预期与实得差异及证据位置。按操作标记已实现、受限、待做、未实测或不适用。缺样本、缺依赖及只有手动路径均须写明原因，不能计为自动化通过。
+1. Reuse Node tests and existing CI. Run `npm ci`, `npm run build`, and `npm test` in isolation. Set `ASCOPE_APP` and `ASCOPE_LOG` before `npm run test:desktop`. Optionally point `ASCOPE_BIN` to the installed package entry point. Record OS, architecture, Node.js, CLI, and app versions for each build separately.
+2. Use temporary user directories on each platform and pass the same dedicated `--session` on every call. Specify `--window` with multiple windows and `--tab` for cross-tab operations. Clean up only test-created processes, settings, and files. Use another test instance for attached-mode protection tests. No real devices, personal credentials, or public network writes are needed.
+3. L1 is the 452-field research WPILOG. For L2, use redistributable synthetic or sanitized logs with different origins, duplicate timestamps, missing values, type conflicts, DS, Metadata, and known visualization and statistics values. For L3, prepare each format and cases with corruption, missing components, or missing licenses. M1 is a short local video with a known frame rate and sync points. W1 is readable by the old CLI. W2 is a same-version GUI layout with all 13 types. W3 has two windows and linked satellites. Fix data, units, viewpoint, and time. Record fixture availability separately.
+4. Configure the upstream GUI, record state, visible output, and corresponding native data, then read them with the CLI. Rebuild with the CLI in a fresh instance and check the GUI, native saved state, and reload. A tester may prepare the GUI. The CLI must leave the system pointer alone. Use screenshots as supporting evidence. Compare enums, order, references, counts, and strings exactly. Use native unrounded numbers and GUI precision for display values. Record tolerances per floating-point field, including cameras, before testing. Never relax tolerances to conceal missing state.
+5. Record actual inputs, command, exit code, sanitized JSON, expected and actual differences, and evidence locations. Mark operations implemented, limited, pending, untested, or inapplicable. Explain missing fixtures, missing dependencies, and manual-only paths. Exclude them from automated passes.
 
-## A · 基础操作与布局
+## A · Basic operations and layouts
 
-- **F01、F02、G01**。离线 `tab types` 列 12 个可建项和 1 个固定页。空闲实例从中间页依次添加 12 类，比对每次选中 UUID 及顺序。重复添加 Metadata 只切回原页，返回 reused 和原 UUID。重复添加可多开的类型产生新 UUID。逐类测前后切换、重排、中文标题、重置、关闭及边界。失效 ID 返回 STALE_REF，固定页或受保护关联拒绝破坏性操作。
-- **F07、G08**。分别检查 W1、W2，先 inspect 和 dry-run，确认布局、媒体和磁盘均未变。保存、打乱、加载、再次保存，逐页比对 UUID、选中项、顺序、标题、控件高度、侧栏、父子项、controller、renderer。对比原生往返的瞬态损失。3D 迟到时等待目标值或报告无法确认，禁止固定等待后直接通过。
-- **负例**。错误版本、未知类型、重复 UUID 或 Metadata、缺文档页、游离子项、无效资源、异常路径、损坏或超大文件均有可操作的诊断。即使存在未知页，仍可检查其他页。不能安全保存时 snapshot 不推荐保存。断线、恢复中失败和用户同时修改时验证回滚范围，不能用旧快照覆盖新编辑。
+- **F01, F02, G01** — Offline `tab types` must list 12 creatable types and one fixed page. From a middle tab in an idle instance, add each type and compare selected UUID and order after each addition. Adding Metadata twice selects the original tab and returns `reused` and its UUID. Repeatable types receive new UUIDs. Test next/previous, reordering, Chinese titles, reset, close, and boundaries per type. Expect `STALE_REF` for expired IDs. Reject destructive actions for fixed tabs or protected links.
+- **F07, G08** — Inspect W1 and W2 separately. Run inspect and dry-run first and confirm the layout, media, and disk remain unchanged. Save, rearrange, load, and save again. Compare UUID, selection, order, title, controls height, sidebar, relationships, controller, and renderer per tab. Compare losses of transient state against a native round trip. Wait for delayed 3D targets or report uncertainty. Elapsed time alone does not establish success.
+- **Failure cases** — Provide actionable diagnostics for wrong versions, unknown types, duplicate UUIDs or Metadata, missing Documentation, orphaned children, invalid assets, unusual paths, and damaged or oversized files. Keep other tabs inspectable in the presence of an unknown tab. Omit save from snapshots when unsafe. Verify rollback boundaries during disconnect, mid-restore failure, and concurrent user edits. Never overwrite a fresh edit with an old snapshot.
 
-## B · 逐标签比对 · F03
+## B · Per-tab comparisons · F03
 
-下表逐项执行[清单中的完整角色和选项](research.md#tabs)，每行给出重点断言。每种可写配置至少覆盖默认、非默认、非法输入。同页、未选中页及无数据时分别验证只读调用不会改变选择、时间、设置或持续订阅。
+Exercise the [full set of roles and options](research.md#tabs) with the key assertions below. Test defaults, nondefaults, and invalid inputs for each writable setting. Verify read-only calls leave selection, time, settings, and continuous subscriptions unchanged for current, unselected, and empty tabs.
 
-| 编号 | 操作与预期 |
+| ID | Procedure and expected result |
 | --- | --- |
-| T00 Documentation | 读取位置和帮助链接，恢复后核对导航状态。新增、移位、改名、关闭及绑定均不可用。 |
-| T01 Line Graph | 双轴和离散区混合，逐种样式、线宽、范围锁定、机器人模式、换算与预设、滤波及重置。用已知斜率和积分的序列核对游标与单位。整轴清空只影响目标轴。 |
-| T02 2D Field | 切场地和方向，修改机器人尺寸，叠加 robot、ghost、轨迹、热图、箭头与子项。比对位置、旋转、颜色、图层顺序和热图时间范围。 |
-| T03 3D Field | 切模型与相机，改 FOV、位置、目标。覆盖组件、视觉、机构、模块、道具、AprilTag 及 ID 等，检查资源切换后的失效项、非默认视角延迟恢复与无模型降级。 |
-| T04 Table | 添加多列再调序、移除和清空。对重复时间戳、异步变化和缺值，按原生去重结果跨页比对。视口跳转、预览与提交行选择相互独立。 |
-| T05 Console | 添加和替换字符串源，验证包含与排除、ANSI、警告和错误高亮、时刻跳转。筛选前后分页合计及 UTF-8 文本导出行序正确，恢复后区分高亮与临时过滤。 |
-| T06 Statistics | 比对独立、参考和两类误差源。切换每个时间范围，用已知样本核对全部指标和桶边界。改变直方图上下限不篡改指标样本。覆盖空集、零参考和非法步长。 |
-| T07 Video | M1 分别验证自动打开和已加载后的控制。核对处理中、失败、就绪，逐帧、±5 秒、首尾、播放暂停、同步偏移及锁定。锁定拒绝独立定位。布局仅恢复空页，预检明确媒体损失。 |
-| T08 Joysticks | 给 0–5 槽分配、切换和清除布局，比对按钮、轴及 POV。空槽、缺 DS、资源缺失和真实零值分别显示，第 7 个槽拒绝写入。 |
-| T09 Swerve | L1 同刻叠加目标、实测和航向，逐种轮序比对四个模块的角度、速度和颜色。L2 补底盘速度、旧类型、标量角度、车架尺寸和朝向。ModulePositions 绑定速度角色应失败且原图不变。 |
-| T10 Mechanism | 多组机构叠加、重排、隐藏、移除。用不同时刻的根节点和多级连杆比对画布、位置、角度、长度及颜色。缺失节点有诊断。 |
-| T11 Points | 结构点、TargetCorner 和拆分 X/Y 输入，改组大小、形状、宽高、方向及原点。比对配对和分组，专测长度不等、空数组和非法父项。 |
-| T12 Metadata | 比对单源、合并、generic/real/replay、同名键、空来源、组合筛选和分页。再次添加复用。写入、绑定及指定时刻读取被拒绝。 |
+| T00 Documentation | Read location and help links. Check navigation state after restore. Creation, movement, rename, close, and binding are unavailable. |
+| T01 Line Graph | Mix both axes and discrete entries. Test each style, width, range lock, robot mode, conversion, preset, filter, and reset. Use series with known slopes and integrals to verify cursor values and units. Clear only the target axis. |
+| T02 2D Field | Switch field and orientation, resize the robot, and overlay robot, ghost, trajectories, heatmaps, arrows, and children. Compare position, rotation, color, layer order, and heatmap intervals. |
+| T03 3D Field | Switch models and cameras. Change FOV, position, and target. Include components, vision, mechanisms, modules, game pieces, AprilTags, and IDs. Check invalidated assets after changes, delayed restoration of nondefault views, and behavior without a model. |
+| T04 Table | Add, reorder, remove, and clear columns. For repeated timestamps, asynchronous changes, and missing values, compare pages against native deduplication. Scrolling, preview, and row selection are independent. |
+| T05 Console | Add and replace a string source. Verify inclusion and exclusion, ANSI, warning and error highlighting, and time jumps. Compare page totals before and after filtering and UTF-8 export order. Distinguish saved highlighting and transient filters after restore. |
+| T06 Statistics | Compare independent, reference, and both error roles. Exercise every time range and verify all metrics and bin edges with known samples. Histogram bounds must preserve metric samples. Cover empty sets, zero references, and invalid steps. |
+| T07 Video | With M1, test automatic opening separately from control after loading. Verify processing, failure, readiness, frame stepping, ±5 seconds, endpoints, playback and pause, sync offset, and locking. Reject independent seeks while locked. Layout restores only the empty tab. Preview reports media loss. |
+| T08 Joysticks | Assign, switch, and clear layouts in slots 0–5. Compare buttons, axes, and POVs. Distinguish empty slots, missing DS, missing assets, and true zeros. Reject a seventh slot. |
+| T09 Swerve | With L1 overlay target, measurement, and heading at one instant. Check all four module angles, speeds, and colors for every wheel order. L2 adds chassis velocity, older types, scalar angles, frame dimensions, and orientation. Reject ModulePositions as velocity input and preserve the view. |
+| T10 Mechanism | Overlay, reorder, hide, and remove multiple mechanisms. Compare canvas, positions, angles, lengths, and colors for roots and nested ligaments at different times. Diagnose missing nodes. |
+| T11 Points | Use structured points, TargetCorner, and split X/Y inputs. Change group size, shape, dimensions, orientation, and origin. Check pairing and grouping, especially unequal lengths, empty arrays, and invalid parents. |
+| T12 Metadata | Compare single and merged logs, generic/real/replay, duplicate names, empty sources, combined filters, and paging. Reuse on repeated creation. Reject writes, bindings, and time-specific reads. |
 
-### 共用操作 · F03、F04
+### Shared operations · F03, F04
 
-- **G02**。按 `view options` 生成合法与非法组合，覆盖父子关系、类型切换、重排、显隐及清空。对 [批量示例](plan.md)测预检无变化、重复应用无副本、重复引用和中途失败不残留。预检后在 GUI 改同页，再带旧版本标记写入，必须拒绝且保留用户修改。
-- **G03**。比对树路径、短名、类型、单位、生成字段、来源和多键同刻采样。索引完成但字段未加载时不得伪报空值。分别测试显式展开定位和只读查询对侧栏状态及实时订阅的影响。
-- **G04**。有无 AdvantageKit 周期标记各测一次。核对正负步进、首尾、播放速度、暂停、预览、清空选择、可见区循环、平移、使能段缩放、全程及回环跟随与解锁。绝对秒与相对秒指向相同样本，改变显示格式后仍然一致。
-- **G10**。折叠与恢复侧栏、调面板高度，检查固定高度、过小窗口和换页后的生效值。C 再验证窗口缩放和全屏。
+- **G02** — Generate valid and invalid combinations from `view options`. Cover relationships, type switching, reordering, visibility, and clearing. With the [batch example](plan.md#batch-configuration), verify no mutation on preview, no duplicates after repeated application, and no residue after duplicate references or mid-operation failure. Edit the same tab in the GUI after preview. Reject a write with the old revision and preserve the user edit.
+- **G03** — Compare tree paths, short names, types, units, generated fields, origins, and simultaneous multi-key samples. Avoid false empty values when indexing finishes before loading. Check sidebar and subscription effects of explicit reveal/expand and read-only queries separately.
+- **G04** — Test with and without AdvantageKit cycle markers. Verify signed steps, endpoints, speed, pause, preview, deselection, visible looping, pan, enabled zoom, full range, loopback follow, and unlock. Absolute and relative seconds must identify the same sample even after a display format change.
+- **G10** — Collapse and restore the sidebar and adjust panel height. Check effective values with fixed heights, small windows, and tab changes. Verify zoom and full screen in C.
 
-## C · 工作区与文件
+## C · Workspaces and files
 
-| 编号 | 试验与通过条件 |
+| ID | Test and pass criteria |
 | --- | --- |
-| G05 · F05 | L3 按调研清单逐格式打开，检查配对、空格与 Unicode 路径、缺转换器、取消和部分失败。L1 与 L2 比较 open 和 add 的来源数、LogN、自动对齐、前缀和样本时间。旧缓存不能满足新来源的就绪条件。 |
-| G06 · F05 | 逐模式在隔离回环端点验证连接、订阅策略、数据滚动、断流、重连和停止。目标非回环或不能证明回环时拒绝。默认 sim 不写入持久偏好。 |
-| G07 · F06 | 四种格式分别用原生导出或独立兼容读取器核对字段、类型、时间、数值与条数。CSV 表覆盖三种采样、缺时间戳、非法周期，另测前缀、多选和生成字段。取消、并发同名、磁盘失败、超时及低带宽实时源不得伪报完整成功。 |
-| G08 · F07 | W3 默认单窗操作拒绝隐式多窗替换。显式预检列明影响，恢复后比对几何、窗口到标签的映射和卫星引用。注入第二窗失败和目标失效，列出完成、未改和待恢复窗口。 |
-| G09、G01 · F07 | 创建同实例 Hub、弹出、切换、指定截图与关闭卫星。验证每窗内容、PNG、焦点及关联状态。禁止关闭最后一个 Hub 或操作不相关的 CDP 目标。 |
-| G10 · F07 | 测显示缩放、全屏、大小、位置和重载预检。未显式请求焦点时不得主动切窗。媒体和不可恢复关联阻止自动重载。 |
-| G11 · F08 | 逐白名单项读、预检、写、跨窗观察、重启并恢复原值。拒绝外接实例写、未知字段和不合法地址。明文密钥不得出现在帮助、诊断、日志、错误和布局。 |
-| G12、H01 · F08 | 比对资源类型、目录、模型依赖、版本、下载和错误状态。模拟缺失与无许可。检查文档、许可和反馈链接。默认不弹窗、不自动安装、不启动下载。 |
+| G05 · F05 | Open each L3 format in the research inventory. Check companion files, spaces and Unicode paths, missing converters, cancellation, and partial failures. Compare open and add with L1 and L2 for source counts, LogN, alignment, prefixes, and sample times. Old caches cannot establish readiness for new sources. |
+| G06 · F05 | For each mode, verify connection, subscription policy, rolling data, signal loss, reconnection, and stop on isolated loopback endpoints. Reject nonloopback or unverifiable simulator targets. Default sim leaves persistent preferences intact. |
+| G07 · F06 | Check all four formats against native exports or independent compatible readers for fields, types, times, values, and counts. Test three CSV table sampling modes, missing timestamps, invalid periods, prefixes, multiple selections, and generated fields. Never claim full success on cancellation, competing names, disk failures, timeouts, or incomplete low-bandwidth data. |
+| G08 · F07 | With W3 reject implicit multi-window replacement from a default single-window operation. Preview scope explicitly. Compare geometry, tab-to-window mappings, and satellite references after restore. Inject failure on the second window and target invalidation. List completed, untouched, and pending recovery windows. |
+| G09, G01 · F07 | Create a Hub in the same instance, pop out a tab, switch targets, capture a specific window, and close the satellite. Check each window's content, PNG, focus, and links. Protect the last Hub and unrelated CDP targets. |
+| G10 · F07 | Test zoom, full screen, size, position, and reload preview. Avoid focus changes without explicit requests. Block automatic reload for media and unrecoverable links. |
+| G11 · F08 | For each allowed preference, read, preview, write, observe across windows, restart, and restore the original value. Reject attached writes, unknown fields, and invalid addresses. Exclude plaintext secrets from help, diagnostics, logs, errors, and layouts. |
+| G12, H01 · F08 | Compare asset types, directories, model dependencies, versions, downloads, and errors. Simulate missing assets and licenses. Check documentation, license, and feedback links. No default dialogs, installation, or downloads. |
 
 ## D · F09
 
-本次包含 X01 的机器人入口，使用隔离 NT4 测试服务验证。其余仅验证未提供操作入口，以下测试留给后续逐项批准的任务。
+This revision includes the X01 robot entry point tested with an isolated NT4 service. For the other items, verify only that no operation is exposed. Reserve the following independent tests for subsequent approved tasks.
 
-| 编号 | 独立测试条件 |
+| ID | Independent test conditions |
 | --- | --- |
-| X01 | 用模拟目标比对协议、DS 可见状态、地址、断开和超时，观察连接无调参、发布或控制行为。 |
-| X02 | 用测试目录验证筛选、目标路径约束、重名、多文件进度、取消、失败重试和远端内容不变。 |
-| X03 | 用隔离 NT 服务验证目标、过滤、预览不写、授权范围、到期、显式停止和异常退出后停止。发布与调参不能互相授权。 |
-| X04 | 用模拟服务验证缺授权、比赛选择、不可用媒体、取消和缓存清理。不得泄露令牌或自动接受许可。 |
-| X05 | 在隔离网络验证关联、校准、流模式、可见性和停止。未授权前无服务监听，停止或异常退出后核实关闭。 |
+| X01 | Compare protocol, observable DS state, address, disconnect, and timeout against a mock target. Observation must never tune, publish, or control. |
+| X02 | Use a test directory to check filtering, destination restrictions, name conflicts, multi-file progress, cancellation, retries, and unchanged remote files. |
+| X03 | Use an isolated NT service to check target, filters, read-only preview, authorization, expiry, explicit stop, and stop after abnormal exit. Publishing and tuning require independent authorization. |
+| X04 | Use mock services for missing authorization, match selection, unavailable media, cancellation, and cache cleanup. Never leak tokens or automatically accept licenses. |
+| X05 | Verify linking, calibration, streaming mode, visibility, and stop on an isolated network. No listener before authorization. Confirm closure after stop or abnormal exit. |
 
-## 交付回归 · F01、F10
+## Delivery regression · F01, F10
 
-1. 原命令及别名、`--help`、退出码、`schemaVersion: 1`、`ok` 与进程结果一致。`--json` 的 stdout 仅有一条完整结果，进度独立。验证负数、重复选项、非法枚举、非有限数、页大小 50/500、跨页不重不漏。未知应用仅提供确有依据的只读操作。
-2. 对照 `npm pack` 产物，在临时目录离线安装，运行 CLI 和 `skill install --project`，另用隔离用户目录测 `--user`。比对 Skill 和引用文件、帮助、README 与实际命令，确保没有私有样本或旧版示例。三平台 CI 与真实桌面分别记账。
-3. 重放三条完整路径。第一条按[目标命令](spec.md)在 30 秒核对底盘、手柄与截图。第二条合并两份日志、限定可见范围、对比统计与告警、导出字段并确认整份来源的导出范围。第三条在 GUI 中途编辑，确保 CLI 发现变化且能安全继续。全部路径最后验证实例、文件和原工作区无意外残留。
+1. Check original commands and aliases, `--help`, exit codes, `schemaVersion: 1`, and agreement between `ok` and the process result. `--json` writes one complete result on stdout with progress separate. Test negatives, repeated options, invalid enums, nonfinite values, 50/500 page sizes, and complete pages without duplication. Expose only substantiated read-only operations for unknown versions.
+2. Install the `npm pack` artifact offline in a temporary directory. For this historical revision, run the CLI and `skill install --project`, then test `--user` under an isolated home. Compare Skill files, references, help, README, and actual commands. Exclude private samples and outdated examples. Record three-platform CI and desktop results separately. See [current Skill installation](../../README.md#coding-agents) for the replacement workflow.
+3. Repeat three complete workflows. First use the [target commands](spec.md) to check drivetrain, joystick, and screenshot at 30 seconds. Then merge two logs, limit the visible interval, compare statistics and alerts, export fields, and verify the full source range was exported. Finally, edit the GUI midway, verify CLI change detection, and continue safely. Check instances, files, and the original workspace for unintended changes after each workflow.

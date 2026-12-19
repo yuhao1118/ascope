@@ -5,7 +5,7 @@ export type Operation = keyof typeof operations;
 
 const declarations = new Map<Operation, string>();
 
-// 只从包中读取构建时已登记的入口。轮询时复用同一份函数源码。
+// Load only bundled entry points registered at build time. Reuse the function source while polling.
 export function declaration(name: Operation) {
   if (!Object.hasOwn(operations, name)) throw new Error("Unknown renderer operation");
   let source = declarations.get(name);

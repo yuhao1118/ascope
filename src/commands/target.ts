@@ -49,7 +49,7 @@ export async function withTarget(context: Context, request: Request, left: Remai
   }
 }
 
-// 卫星窗没有 Hub 探针，必须通过受管实例中的主窗口验证版本。
+// Satellites lack the Hub probe. Verify the version through a Hub in the same managed instance.
 async function inspectTarget(client: Client, context: Context, sat: Target | undefined, left: Remaining) {
   if (sat) {
     if (!context.profile) throw new Failure("PROTECTED", "Satellite requires a managed instance");

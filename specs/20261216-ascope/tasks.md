@@ -1,19 +1,19 @@
-# 实施任务 · r1
+# Implementation tasks · r1
 
-## 评审前
+## Before review
 
-- [x] 创建独立任务仓库，确认原项目基线。实际调用在新仓库建档前完成。
-- [x] 对照同版上游，验证隔离启动、日志/实时源、惰性加载、播放、3D 及截图，核对分发实践。
-- [x] 编写 r1 的五份评审文档。
-- [x] 收到用户明确批准，记录确认版本和消息。此项完成后才进入实现。
+- [x] Create an independent task repository and confirm the original project baseline. Direct trials preceded documentation in the new repository.
+- [x] Check the matching upstream version. Verify isolated startup, log and live sources, lazy loading, playback, 3D, screenshots, and distribution practices.
+- [x] Write the five r1 review documents.
+- [x] Obtain explicit user approval and record the revision and message before implementation.
 
-## 实现顺序
+## Implementation order
 
-1. [x] FR-09/10 初始化包、编译、测试、CLI 路由、帮助、JSON 及退出码。先做失败路径测试。
-2. [x] FR-01/02 实现应用发现、独立会话、目标选择、连接、能力探测和停止。冒烟验证多次调用复用。
-3. [x] FR-03/04/05 实现源切换、快照、时间、字段与临时 Table 清理，对照历史样本和回环 NT4。
-4. [x] FR-06/07 实现标签 ID 和视图绑定，核对父子关系、资源、重复写入、过期 ID 及错误恢复。
-5. [x] FR-08 实现单 Hub 布局导入导出、截图、输出文件保护与恢复。
-6. [x] FR-10 编写 README、skill 和按需参考，打包与离线安装，验证项目级与用户级隔离行为。
-7. [x] 完成[验收矩阵](test-plan.md)，逐项记录命令、结果、剩余风险和未验证平台，检查所有新增文件与 diff。
-8. [x] 实际验收后写 report.md，交用户验收。提交、推送、发布和用户实际环境安装各自遵守授权范围。
+1. [x] FR-09/10 Initialize the package, build, tests, CLI routing, help, JSON, and exit codes. Test failures first.
+2. [x] FR-01/02 Implement app discovery, isolated sessions, target selection, connection, capability probes, and shutdown. Smoke-test reuse across invocations.
+3. [x] FR-03/04/05 Implement source switching, snapshots, time controls, fields, and temporary Table cleanup. Check against historical samples and loopback NT4.
+4. [x] FR-06/07 Implement tab IDs and view bindings. Check relationships, assets, repeated writes, stale IDs, and recovery.
+5. [x] FR-08 Implement single-Hub layout import and export, screenshots, file protection, and recovery.
+6. [x] FR-10 Write the README, Skill, and references. Package and install offline. Verify project and user installation isolation.
+7. [x] Complete the [verification matrix](test-plan.md). Record commands, outcomes, remaining risks, and untested platforms. Review new files and the diff.
+8. [x] Write `report.md` after verification and submit for user acceptance. Observe separate authorization for commits, pushes, publishing, and installation in the user's actual environment.

@@ -75,7 +75,7 @@ export function changeSource({ command, words, opts, modes }: Request, n: any) {
   return { plan };
 }
 
-// 实时连接由上游异步替换。确认地址后才能把计划关联到当前连接。
+// AdvantageScope replaces live sources asynchronously. Match the address before associating the connection plan.
 export function attachLive(plan: { address: string }, n: any) {
   const w = window as any;
   if (!n.liveActive || n.liveSource?.address !== plan.address) return false;
@@ -83,7 +83,7 @@ export function attachLive(plan: { address: string }, n: any) {
   return true;
 }
 
-// 只有加载结束时仍是预期的整组日志，才能重置时间选择。
+// Reset the time selection only if the entire expected set of logs is still open after loading.
 export function finishOpen(expected: string[], n: any) {
   if (
     n.historicalSources.length !== expected.length ||

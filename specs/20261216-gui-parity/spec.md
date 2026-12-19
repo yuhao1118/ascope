@@ -1,42 +1,42 @@
-# ascope 桌面功能对齐
+# Desktop feature parity for ascope
 
-2026-12-16 起草 · 2026-12-17 整理 · Full · r1 · **r1 已获实施批准，已完成本机首轮验收**
+Drafted 2026-12-16 · Revised 2026-12-17 · Full · r1 · **Implementation approved for r1. First local verification complete.**
 
-[功能清单与调研](research.md) · [命令与实现设计](plan.md) · [任务](tasks.md) · [验收](test-plan.md) · [结果记录](report.md)
+[Feature inventory and research](research.md) · [Command and implementation design](plan.md) · [Tasks](tasks.md) · [Test plan](test-plan.md) · [Results](report.md)
 
-## 用户想完成的事
+## User goals
 
-在命令行或编程助手里完成平时需要打开 AdvantageScope 界面进行的操作。用户可以同时对比多份日志，查看底盘、手柄和机构在同一时刻的表现，检查告警和统计数据，保存工作区、截图与导出数据。已有 GUI 布局即使包含 CLI 不认识的控件，也不应因一次无关操作丢失内容。
+Perform routine AdvantageScope GUI tasks from a terminal or coding agent. Compare several logs, inspect drivetrain, joystick, and mechanism behavior at the same instant, check alerts and statistics, and save workspaces, screenshots, and exported data. Unrelated operations must preserve layout content even when the CLI does not recognize a GUI control.
 
-基线是 ascope 0.1.1 与 AdvantageScope WPILib 27.0.0-alpha-6 桌面版。截图中 12 种可新建标签，目前仅 4 种可由 CLI 创建，且这 4 种的控件也未覆盖完整。另有固定的 Documentation 页。支持 Windows、Linux、macOS，按实际应用版本、能力和平台报告可用项。对齐标准是**用户得到相同结果**，例如拖拽调序用 UUID 和目标位置表达，时间轴手势用时间区间表达。
+The baseline is ascope 0.1.1 with AdvantageScope WPILib 27.0.0-alpha-6 desktop. Of the 12 creatable tab types in the screenshot, the CLI can create only four and covers only some of their controls. There is also a fixed Documentation tab. Support Windows, Linux, and macOS. Report capabilities according to actual app version and platform. Measure parity by **the result the user gets**. For example, express drag reordering with a UUID and destination, and timeline gestures as a time range.
 
-## 评审重点
+## Review priorities
 
-1. **先补全 12 种标签和混合布局，再扩展整个应用。** 每种标签分别验收创建与管理、配置与绑定、结果读取、保存恢复。Video 能打开空标签不代表能加载视频，配置成功也不代表当前时刻有数据。
-2. **默认支持本地分析和回环仿真。** 真实设备连接、远程下载、网络写入、XR 推流分阶段处理。本文覆盖它们的需求和边界，评审通过不授权连接设备、操作实车、写入 NetworkTables 或向外传输数据。
-3. **保留官方桌面应用，CLI 与 Skill 同版分发。** 首选当前发行版已经提供的接口。需要系统对话框或主进程配合的功能单列验证。不能无人值守完成时，报告具体原因、已完成步骤和手动入口。不得把打开对话框记成操作成功。
+1. Cover all 12 tabs and mixed layouts before expanding across the app. Verify creation and management, configuration and binding, reading results, and save/restore separately for each type. An empty Video tab proves nothing about loading media. Successful configuration cannot establish whether data exists at the selected time.
+2. Support local analysis and loopback simulation by default. Stage device connections, remote downloads, network writes, and XR streaming separately. Reviewing their requirements and boundaries grants no permission to connect to devices, operate a robot, write NetworkTables, or transmit data externally.
+3. Keep the official desktop app and ship matching CLI and Skill versions. Prefer existing release interfaces. Verify system dialogs and main-process dependencies separately. If unattended operation is impossible, report the reason, steps completed, and manual entry point. Opening a dialog alone never counts as completion.
 
-## 交付与验收边界
+## Delivery and acceptance boundaries
 
-| 阶段 | 用户可完成的任务 | 阶段完成条件 |
+| Stage | User tasks | Completion criteria |
 | --- | --- | --- |
-| A · 标签与布局 | 识别、创建、选择、移动、改名和关闭 12 种标签，保留文档页。任一混合布局可检查、保存、预检和恢复 | 12/12 基础管理通过，13 类状态有明确处理，混合布局不丢可持久化内容。未知结构安全拒绝写入 |
-| B · 视图与分析 | 每种标签都能查看配置、选择有效数据、调整控件、读取可观察结果。补齐共用时间轴、侧栏和数据查询 | [逐标签清单](research.md#tabs)及导航项逐条验证。已有 4 种一并扩充。视频本地加载路径须在 B 前探明 |
-| C · 文件与工作区 | 多格式多日志、数据导出、多窗口与弹出窗、偏好和资源管理、完整回环实时源 | 每项有可复现的比对结果。受主进程限制的操作有实测证据和明确后续决策，未实现项不得标记为通过 |
-| D · 外部集成 | 实车和 DS 只读观察、日志下载、网络视频、XR、NT 发布与调参 | 先完成能力探测、风险分级与隔离测试。按功能独立评审外部副作用，具备授权、停止、可见状态和恢复机制后才开放 |
+| A · Tabs and layouts | Identify, create, select, move, rename, and close 12 types. Preserve Documentation. Inspect, save, preview, and restore mixed layouts. | Basic management passes for 12/12. All 13 states have explicit handling. Preserve persistable content in mixed layouts. Reject writes to unknown structures safely. |
+| B · Views and analysis | Inspect configuration, select valid data, adjust controls, and read observable results on every tab. Complete shared timeline, sidebar, and query operations. | Verify every [tab inventory](research.md#tabs) and navigation item. Expand the existing four types as well. Determine the local video loading path before B. |
+| C · Files and workspaces | Multiple formats and logs, exports, windows and satellites, preferences, asset management, and full loopback live sources. | Reproducible comparisons for each item. Document main-process limitations with test evidence and a follow-up decision. Never mark unimplemented work as passed. |
+| D · External integrations | Read-only robot and Driver Station observation, log downloads, network video, XR, NT publishing, and tuning. | Probe capabilities, classify risk, and test in isolation. Review external effects independently per feature. Require authorization, stop controls, visible status, and recovery before enabling each one. |
 
-用户于 2026-12-17 确认 A、B、C 及 X01 中的实车只读连接。DS 专用诊断和 X02–X05 不在本次实施范围。仅系统自身、第三方授权或人机确认步骤可保留 GUI 交接。验收报告逐项区分已实现、受限、待做、未实测和不适用，不用总百分比掩盖差异。
+On 2026-12-17 the user approved A, B, C, and the read-only robot connection in X01. Dedicated DS diagnostics and X02–X05 were excluded. Retain GUI handoffs only for system requirements, third-party authorization, or human confirmation. Report implemented, limited, pending, untested, and inapplicable items separately. A single percentage would hide those distinctions.
 
-## 一条目标工作流
+## Target workflow
 
-下面展示目标用法，含 0.1.1 暂不支持的命令。示例中的三个字段来自同一份实测日志，实际使用先查询字段和可选项。新建标签后操作当前页，多窗口或并发操作时显式使用 ID。
+The example includes proposed commands unavailable in 0.1.1. The three fields came from the same tested log. Discover actual fields and options first. Operations target the newly created tab by default. Use explicit IDs with multiple windows or concurrent edits.
 
 ```sh
 ascope app start
 ascope source open ./match.wpilog
 ascope tab types --json
 ascope data list --match /Drive/State
-ascope tab add swerve --title "目标与实测"
+ascope tab add swerve --title "Target vs. measured"
 ascope view options --json
 ascope view bind /Drive/State/ModuleTargets --as module-velocities --set "color=#0000ff"
 ascope view bind /Drive/State/ModuleVelocities --as module-velocities --set "color=#ff0000"
@@ -56,32 +56,31 @@ ascope layout inspect ./review.json --json
 ascope layout load ./review.json --dry-run
 ```
 
-第二条路径要求加载两份日志，保留上游自动对齐与命名空间，选择同一时间范围，比较图表、统计和控制台，导出指定字段。第三条路径要求用户在 GUI 中打开或调整视图后，CLI 能发现变化、读取当前配置、继续操作，不覆盖用户刚做的修改。
+A second workflow loads two logs, keeps native alignment and namespaces, selects a shared time interval, compares graphs, statistics, and Console output, then exports selected fields. In a third workflow the user opens or edits a GUI view. The CLI discovers the change, reads the current configuration, and continues without overwriting the user's latest edit.
 
-## 功能要求
+## Requirements
 
-| ID | 约定 |
+| ID | Contract |
 | --- | --- |
-| F01 能力发现 | `capabilities` 返回本版本可用、受条件限制、仅能在 GUI 完成和不可用的操作及原因。`tab types` 列出 12 类、文档页和单例规则。`snapshot.actions` 仅推荐当前可执行项，不能对无法保存的布局推荐保存。 |
-| F02 标签 | 保留现有别名和 controller UUID。统一前后切换、移动、显示标题和控制面板。重复添加 Metadata 返回已有 ID 和 reused。已关联外部视图、固定页、失效 ID 都有明确处理。 |
-| F03 视图 | 所有类型实现适用的 `show/options/read`。区分配置、时刻数据与渲染状态。支持可选角色、字段类型、选项值、父子关系、批量绑定、重排、编辑、显隐、移除和清空。无相关控件时不伪造空选项或写入能力。 |
-| F04 检索与时间 | 字段树、搜索定位、单位及来源、按需解码、多字段同刻读取。原生逐周期步进、循环、速度、取消选中、解除实时锁定、缩放与定位。保持相对秒及 `--absolute` 语义，GUI 显示偏好不改变 JSON 时间基准。 |
-| F05 日志与实时 | 替换打开与追加合并分开，支持上游可读的格式和伴随文件。每份来源独立报告索引、时间对齐、失效及加载状态。保留 `source sim` 默认行为，支持明确选模式、查看实时订阅和断连状态。 |
-| F06 导出 | 保留 PNG 截图，增加 CSV 表、CSV 列表、WPILOG、MCAP 和控制台文本。明确导出范围、采样、生成字段、遗漏警告。验证写入完成和内容，无授权不覆盖。 |
-| F07 布局与窗口 | 兼容 0.1.1 已接受的同版布局。单 Hub、混合标签、多个 Hub 和卫星窗分级。保存原生状态，报告应用本身没有保存的瞬态信息。加载支持预览、冲突检测、失败回滚和部分失败清单。 |
-| F08 应用 | 查询平台和环境、显示面板、偏好白名单、资产清单和错误、版本能力。将窗口级和整个实例的设置分离。凭据、许可和外部操作不隐式生效。 |
-| F09 外部能力 | 明确标注未支持的真实目标与网络动作，区分只读、文件传输、持续写入和对外服务。不能把只读查询升级为写入。具体范围见调研和设计。 |
-| F10 交付 | CLI、按命令分组的帮助、README 和 Skill 同步更新，提供人可读和结构化输出、真实工作流示例、版本迁移说明和验收证据。 |
+| F01 Discovery | `capabilities` identifies available, conditional, GUI-only, and unavailable operations with reasons. `tab types` lists the 12 types, Documentation, and singleton rules. `snapshot.actions` recommends only currently possible actions. Omit save for unsavable layouts. |
+| F02 Tabs | Preserve aliases and controller UUIDs. Unify next/previous, movement, displayed titles, and control panels. Repeated Metadata creation returns the existing ID and `reused`. Handle linked external views, fixed tabs, and stale IDs explicitly. |
+| F03 Views | Support applicable `show/options/read` operations for every type. Distinguish configuration, time-specific data, and rendering state. Cover optional roles, field types, choices, parents and children, bulk binding, reordering, editing, visibility, removal, and clearing. Never invent options or write capabilities for missing controls. |
+| F04 Search and time | Field trees, search and reveal, units and origin, lazy decoding, and simultaneous multi-field reads. Native cycle stepping, looping, speed, deselection, live unlock, zoom, and seek. Preserve relative seconds and `--absolute` regardless of GUI timestamp display preferences. |
+| F05 Logs and live data | Separate replacement from append. Support upstream formats and companion files. Report indexing, time alignment, invalidation, and loading per source. Preserve `source sim` defaults. Support explicit modes, subscription inspection, and disconnect status. |
+| F06 Export | Keep PNG capture and add CSV table, CSV list, WPILOG, MCAP, and Console text. State scope, sampling, generated fields, and omissions. Verify completion and contents. Require authorization to overwrite. |
+| F07 Layouts and windows | Support same-version layouts accepted by 0.1.1. Distinguish single Hub, mixed tabs, multiple Hubs, and satellites. Save native state and identify transient information the app omits. Provide preview, conflict checks, rollback, and a list of partial failures. |
+| F08 Application | Query platform, environment, panels, allowed preferences, asset inventory and errors, and version capabilities. Separate window settings from instance-wide settings. Never apply credentials, licensing, or external operations implicitly. |
+| F09 External capabilities | Label unsupported real targets and network actions. Distinguish observation, file transfer, continuous writing, and external services. Never escalate read requests into writes. See research and design for scope. |
+| F10 Delivery | Update the CLI, grouped help, README, and Skill together. Provide human-readable and structured output, real workflows, migration instructions, and verification evidence. |
 
-## 兼容性和非目标
+## Compatibility and exclusions
 
-- 0.1.1 的可用命令、退出码、`schemaVersion: 1`、会话隔离和已有参数保持兼容。新增数据只扩展字段。现有严格枚举若必须破坏兼容，先列出迁移方案再评审。
-- 未验证版本继续提供发现和只读诊断。优先为已验证接口逐项开放，不能仅凭版本号相似或页面标题放开全部写入。适配新版、旧版布局迁移及 Lite 独立立项。
-- 不复制上游渲染器、日志算法、应用或素材，不暴露任意 JS、原始 CDP、通用 IPC 或无约束的状态写入。不依赖鼠标、键盘焦点或剪贴板完成自动化。
-- 本次交付 CLI、Skill、测试与文档。连接真实设备和发布 npm 包不在本次交付范围内。
+- Preserve working 0.1.1 commands, exit codes, `schemaVersion: 1`, session isolation, and parameters. Add fields without changing existing ones. If strict enums require a breaking change, propose a migration for review first.
+- Keep discovery and read-only diagnostics for unverified versions. Enable verified interfaces individually. Neither a similar version nor a page title justifies unrestricted writes. Scope newer releases, older layout migration, and Lite separately.
+- Avoid copying upstream renderers, log algorithms, applications, or assets. Exclude arbitrary JavaScript, raw CDP, generic IPC, and unrestricted state writes. Automation must operate independently of mouse input, keyboard focus, and clipboard contents.
+- Deliver the CLI, Skill, tests, and documentation. Exclude actual device connections and npm publication from this delivery.
 
-## 变更记录
+## Revision history
 
-- r1 依据 12 种标签截图、0.1.1 源码、上游实现和本机探查建立差距清单，补充实施顺序和逐项验收标准。
-
-- 2026-12-17 用户明确批准 r1 主线并纳入实车连接，允许不做真车验证。实际覆盖与保留的 GUI 步骤见[验收记录](report.md)。
+- r1 Cataloged gaps using the 12-tab screenshot, 0.1.1 source, upstream implementation, and local probes. Added implementation order and per-item acceptance criteria.
+- On 2026-12-17 the user explicitly approved r1 and included robot connection development, permitting omission of real robot testing. See the [verification record](report.md) for coverage and retained GUI steps.

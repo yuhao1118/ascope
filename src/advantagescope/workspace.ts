@@ -144,7 +144,7 @@ export async function workspace(request: Request, n: any) {
   return { ...side.saveState(), visible: side.sidebarWidth > 0 };
 }
 
-// 关闭和重载共享这些保护条件。重载还会检查是否有发布任务。
+// Close and reload share these guards. Reload also checks for an active publisher.
 export function closeBlocked(_: null, n: any) {
   const t = (window as any).tabs;
   return !!(
