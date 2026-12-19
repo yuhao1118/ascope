@@ -1,5 +1,6 @@
 import { bounded } from "./bounded.js";
 import { Tab } from "../core/catalog.js";
+import { timestampBound } from "./data/timestamps.js";
 import type { Request } from "./protocol.js";
 import { video } from "./view/video.js";
 import { readFrame } from "./view/frame.js";
@@ -19,12 +20,12 @@ export async function readView(request: Request, n: any) {
   const [originSec, end] = log.getTimestampRange();
   const limit = Number(opts.limit ?? 50),
     offset = Number(opts.offset ?? 0);
-  const page = (items: any[]) => ({
-    items: items.slice(offset, offset + limit),
+  const page = <T>(items: T[], start = 0, stop = items.length) => ({
+    items: items.slice(start + offset, Math.min(stop, start + offset + limit)),
     offset,
     limit,
-    total: items.length,
-    truncated: items.length > offset + limit,
+    total: stop - start,
+    truncated: stop - start > offset + limit,
   });
   const invalid = (message: string) => ({ error: "USAGE", message });
   if (!base.type) return { error: "UNSUPPORTED", message: "Unknown tab" };
@@ -35,7 +36,18 @@ export async function readView(request: Request, n: any) {
     )
   )
     return invalid("This view does not support --at");
-  if (opts.absolute && !opts.at && command !== "view jump") return invalid("--absolute requires --at");
+  const baseSec = opts.absolute ? 0 : originSec;
+  const range =
+    opts.from === undefined
+      ? undefined
+      : {
+          fromSec: Number(opts.from) + baseSec,
+          toSec: Number(opts.to) + baseSec,
+        };
+  if (range && type !== Tab.table && type !== Tab.console)
+    return invalid("--from and --to require a Table or Console tab");
+  if (opts.absolute && opts.at === undefined && !range && command !== "view jump")
+    return invalid("--absolute requires --at or a time range");
   if ((opts.source || opts.match) && type !== Tab.metadata)
     return invalid("Source and name filters require Metadata");
   if (command.startsWith("video ") && type !== Tab.video) return invalid("Select a video tab");
@@ -43,7 +55,7 @@ export async function readView(request: Request, n: any) {
   if (command === "view jump") {
     if (![Tab.table, Tab.console].includes(type) || tab !== t.tabList[t.getSelectedTab()])
       return invalid("Select a table or console first");
-    const position = Number(words[0]) + (opts.absolute ? 0 : originSec);
+    const position = Number(words[0]) + baseSec;
     if (position < originSec || position > end) return invalid("Outside source range");
     if (type === Tab.table) {
       const prev = r.selectedTime;
@@ -66,6 +78,8 @@ export async function readView(request: Request, n: any) {
     n.historicalSources?.some((entry: any) => ![3, 4].includes(entry.source.status))
   )
     return { error: "SOURCE_NOT_READY", message: "Check source status" };
+  if (range && (range.fromSec < originSec || range.toSec > end))
+    return { error: "OUT_OF_RANGE", message: "Outside log range" };
   const deadline = performance.now() + timeout;
   const pause = () => new Promise((resolve) => setTimeout(resolve, 35));
   // Give the Hub's lazy decoder a chance to request newly active fields.
@@ -76,12 +90,12 @@ export async function readView(request: Request, n: any) {
   if (w.log !== log || !t.tabList.includes(tab))
     return { error: "SOURCE_CHANGED", message: "Refresh snapshot" };
   if (w.getLoadingFields().size) return { error: "DATA_NOT_READY", message: "Fields still loading" };
-  const cursor =
-    opts.at !== undefined ? Number(opts.at) + (opts.absolute ? 0 : originSec) : s.getRenderTime();
+  const cursor = opts.at !== undefined ? Number(opts.at) + baseSec : s.getRenderTime();
   if (opts.at !== undefined && (cursor < originSec || cursor > end))
     return { error: "OUT_OF_RANGE", message: "Outside log range" };
   const meta = {
     ...base,
+    ...range,
     originSec,
     timeSec: cursor,
     ready: true,
@@ -89,34 +103,36 @@ export async function readView(request: Request, n: any) {
   };
 
   if (type === Tab.table) {
-    const keys = c.saveState(),
-      timestamps = log.getTimestamps(keys);
-    const rows = timestamps.slice(offset, offset + limit).map((time: number) => ({
+    const keys: string[] = c.saveState();
+    const timestamps: number[] = log.getTimestamps(keys);
+    const changes = range
+      ? page(
+          timestamps,
+          timestampBound(timestamps, range.fromSec, "lower"),
+          timestampBound(timestamps, range.toSec, "upper"),
+        )
+      : page(timestamps);
+    // Limit the rows, but keep each column's history so it can hold a value from before --from.
+    const rows = changes.items.map((time) => ({
       time,
-      values: keys.map((key: string) => {
+      values: keys.map((key) => {
         const field = log.getField(key);
         if (!field) return null;
-        const ts = field.getTimestamps();
-        let lo = 0,
-          hi = ts.length;
-        while (lo < hi) {
-          const mid = (lo + hi) >>> 1;
-          if (ts[mid] <= time) lo = mid + 1;
-          else hi = mid;
-        }
-        return lo ? field.data.values[lo - 1] : null;
+        const index = timestampBound(field.getTimestamps(), time, "upper") - 1;
+        return index < 0 ? null : field.data.values[index];
       }),
     }));
-    return bounded({ ...meta, keys, ...page(timestamps), items: rows, ready: !!timestamps.length });
+    return bounded({ ...meta, keys, ...changes, items: rows, ready: !!timestamps.length });
   }
   if (type === Tab.console) {
     const result = c.getCommand(),
       filter = (command === "view export" && !opts.filtered ? "" : r.FILTER_INPUT.value).toLowerCase();
-    const lines = result.lines.filter((line: any) =>
-      filter.startsWith("!")
+    const lines = result.lines.filter((line: any) => {
+      if (range && (line.timestamp < range.fromSec || line.timestamp > range.toSec)) return false;
+      return filter.startsWith("!")
         ? filter.length === 1 || !line.value.toLowerCase().includes(filter.slice(1))
-        : line.value.toLowerCase().includes(filter),
-    );
+        : line.value.toLowerCase().includes(filter);
+    });
     if (command === "view export") {
       if (!result.keyAvailable) return { error: "NO_KEY", message: "Choose an available console source" };
       return {

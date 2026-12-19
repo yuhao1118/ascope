@@ -31,6 +31,61 @@ function fails(code, ...args) {
   assert.equal(result.error?.code, code, JSON.stringify(result));
 }
 
+function checkEventReview({ table, graph, console: messages }, result) {
+  const volts = "/Drive/State/BatteryVolts";
+  const enabled = "/DriverStation/Enabled";
+  const event = ok("data", "series", result, "--from", "60", "--to", "65").items[0];
+  assert.equal(event.value, "CANCELLED");
+  const instant = String(event.sampleSec);
+  const range = ["--from", "62", "--to", "62.1"];
+  const read = (id, ...args) => ok("view", "read", "--tab", id, ...args);
+
+  for (const key of [enabled, result, volts]) ok("view", "bind", key, "--as", "column", "--tab", table);
+  ok("view", "bind", volts, "--as", "left", "--tab", graph);
+  ok("view", "bind", result, "--as", "discrete", "--tab", graph);
+  ok("time", "seek", instant, "--absolute");
+  ok("time", "range", "20", "30");
+  const before = ok("snapshot");
+
+  const rows = read(table, ...range);
+  const changes = ok("data", "series", volts, ...range);
+  assert.equal(rows.total, 5);
+  assert.deepEqual(
+    rows.items.map((row) => row.time),
+    changes.items.map((item) => item.sampleSec),
+  );
+  const one = read(table, "--from", instant, "--to", instant, "--absolute");
+  const raw = ok("data", "sample", enabled, result, volts, "--at", instant, "--absolute");
+  assert.deepEqual(one.items, [{ time: event.sampleSec, values: raw.items.map((item) => item.value) }]);
+  assert.deepEqual(one.items[0].values.slice(0, 2), [false, "CANCELLED"]);
+  assert.deepEqual(read(table, ...range, "--offset", "3", "--limit", "1").items, one.items);
+
+  assert.equal(read(messages, ...range).total, 0); // Existing !CANCEL filter.
+  for (const args of [[], ["--at", instant, "--absolute"]]) {
+    const outside = read(graph, ...args);
+    assert.equal(outside.ready, false);
+    assert.deepEqual(outside.visible, before.time.visible);
+    assert.equal(outside.data, undefined);
+  }
+  fails("USAGE", "view", "read", "--tab", graph, ...range);
+  fails("OUT_OF_RANGE", "view", "read", "--tab", table, "--from", "0", "--to", "1000");
+  const after = ok("snapshot");
+  assert.deepEqual(after.time, before.time);
+  assert.deepEqual(after.view, before.view);
+  assert.deepEqual(after.tabs, before.tabs);
+
+  ok("view", "set", "--tab", messages, "--set", "filter=cancel");
+  assert.deepEqual(
+    read(messages, ...range).items.map((line) => line.value),
+    ["CANCELLED"],
+  );
+  ok("time", "range", "61.95", "62.1");
+  const inside = read(graph, "--at", String(event.relativeSec));
+  assert.equal(inside.ready, true);
+  assert.equal(inside.data.leftFields[0].value, raw.items[2].value);
+  assert.equal(inside.data.discreteFields[0].value, JSON.stringify(event.value));
+}
+
 test("fresh managed desktop, log values, time, tabs, field and layout", async (t) => {
   assert.ok(
     log && process.env.ASCOPE_APP,
@@ -173,6 +228,7 @@ test("fresh managed desktop, log values, time, tabs, field and layout", async (t
   const text = path.join(home, "console.txt");
   assert.equal(ok("view", "export", text, "--filtered").lines, 1);
   assert.match(fs.readFileSync(text, "utf8"), /SUCCESS/);
+  checkEventReview(opened, key);
   const mixed = path.join(home, "mixed.json");
   ok("layout", "save", mixed);
   const inspected = ok("layout", "inspect", mixed);

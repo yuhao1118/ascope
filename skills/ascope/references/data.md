@@ -36,7 +36,9 @@ ascope source connect --mode nt4-systemcore --systemcore usb --dry-run --json
 
 If the address is uncertain, check `prefs get robotAddress` and `prefs get systemcoreStaticAddress`. Remove `--dry-run` only when the resolved target matches the user's authorization.
 
-Use `time follow` for live time and keep columns bound for continuous observation. The app can keep searching after a timeout. Inspect `source status`. Leave the connection active or disconnect as requested. `source disconnect` stops only the current CLI-initiated connection. Stale images and cached values after a disconnect cannot establish current state. Check `source reconnect --dry-run` before reconnecting to the previous target.
+Keep the fields you want to monitor bound to a Table in low-bandwidth mode. In `time follow` mode, use `data sample KEY1 KEY2 --json` without `--at`. The clock can run ahead of the last packet. Each field returns its last known value at or before the shared `requestedSec`, or a `reason`. Check `sampleSec` for every field. An older timestamp may reflect a constant value or a gap in updates. This read does not subscribe to new fields. For an explicit `--at`, stay inside the stored range from `time status`.
+
+The app can keep searching after a timeout. Inspect `source status`. Leave the connection active or disconnect as requested. `source disconnect` stops only the current CLI-initiated connection. Stale images and cached values after a disconnect cannot establish current state. Check `source reconnect --dry-run` before reconnecting to the previous target.
 
 ## Export data
 

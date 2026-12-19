@@ -95,7 +95,7 @@ Use `ascope tab types` offline to list tab types and `ascope capabilities --json
 | --- | --- | --- |
 | Line Graph | `graph` | Plot two numeric axes and discrete values, set styles, ranges, units, and filters |
 | 2D Field / 3D Field | `field2d`, `field3d` | Show robots, trajectories, heatmaps, cameras, and model components |
-| Table / Console | `table`, `console` | Page through rows, jump to a time, filter messages, and export text |
+| Table / Console | `table`, `console` | Read a time interval, page through rows, jump to a time, filter messages, and export text |
 | Statistics | `statistics` | Read metrics and histograms or compare values against a reference |
 | Video | `video` | Select a local file, seek, step by frame, and sync with log time |
 | Joysticks / Swerve | `joysticks`, `swerve` | Inspect six joystick slots or compare module velocities and headings |
@@ -103,7 +103,23 @@ Use `ascope tab types` offline to list tab types and `ascope capabilities --json
 | Metadata | `metadata` | Filter the single Metadata tab by name and source |
 | Documentation | `documentation` | Read the documentation location from the fixed tab |
 
-`view options` lists available roles, parent requirements, and choices for the app, assets, and field type. `view show` reports settings and bindings. `view read` returns the view's results. If `ready` is false, check the missing inputs. Refresh binding IDs after editing a configuration, relationship, or source.
+`view options` lists available roles, parent requirements, and choices for the app, assets, and field type. `view show` reports settings and bindings. `view read` returns the view's results. If `ready` is false, check the reason and any missing inputs. Refresh binding IDs after editing a configuration, relationship, or source.
+
+### Read the moments around an event
+
+Suppose autonomous ended at 62.031138 seconds. To check what changed first, put the robot's enabled state, autonomous result and battery voltage in one Table. Use the keys and times from your own log.
+
+```sh
+ascope tab add table --title "Auto review"
+ascope view bind /DriverStation/Enabled --as column
+ascope view bind /RealOutputs/Auto/Result --as column
+ascope view bind /Drive/State/BatteryVolts --as column
+ascope view read --from 62 --to 62.1 --json
+```
+
+The Table returns a row whenever a column changes. Other columns keep their last known value, or `null` before the first sample. The same time options on a Console return messages that match its current filter. Both endpoints are included. Use `--offset` and `--limit` to page through the matches. Add `--tab UUID` to read another tab without scrolling it or moving the cursor.
+
+For one instant, use `data sample /DriverStation/Enabled /RealOutputs/Auto/Result --at 62.031138 --json`. If a Line Graph is zoomed elsewhere, `view read` reports `ready: false` and the visible range. To see the graph's converted or filtered values, select the graph, run `time range 62 62.1`, then `view read --at 62.031138`.
 
 ### Compare target and measured wheel velocities
 
@@ -133,6 +149,7 @@ Select a Video tab and run `video open --interactive` to request the native file
 
 - Times default to seconds from the start of the source. Use `--absolute` for original timestamps. Opening historical logs resets the cursor to idle.
 - `data get` returns the latest sample at or before the requested time. `data series` returns recorded changes within an inclusive interval. Lists default to 50 items, with a maximum of 500 per page. Continue with `--offset`.
+- While following live data, `data sample KEY1 KEY2 --json` uses one live time for every field. Check each `sampleSec` against `requestedSec` to see how old the last recorded value is. A field without a value reports a `reason`. Explicit `--at` requests must fall within the stored time range.
 - For a raw structure, call `data get` on the parent to start decoding, then look up its generated numeric children. A managed instance may briefly open a Table tab to load data.
 - `NO_SAMPLE` means the request precedes the first known sample. `DATA_NOT_READY` means ascope could not confirm that the field was decoded. A field with no samples can take until the timeout to report this.
 

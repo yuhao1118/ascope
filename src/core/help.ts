@@ -75,6 +75,23 @@ export function help(prefix: string) {
       "--disable   Turn off automatic updates without uninstalling",
     );
   }
+  if (cmd === "view read") {
+    lines.push(
+      "",
+      "Use --from and --to together on a Table or Console. Both endpoints count. Filters apply before paging.",
+      "Graph reads outside the visible range return ready=false. Use data sample or adjust time range.",
+    );
+    sample.push("--from 62 --to 62.1 --json");
+  }
+  if (cmd === "data sample") {
+    lines.push(
+      "",
+      "In live follow, omit --at to read the last known values at one live time.",
+      "Check sampleSec and reason for each field. Bind fields to a Table for low-bandwidth updates.",
+    );
+    sample[1] = "/RealOutputs/Auto/Result /DriverStation/Enabled";
+    sample.push("--json");
+  }
   if (cmd === "view bind") {
     sample[1] = "/RealOutputs/RobotState/Pose/FusedPose";
     sample.push("--model KitBot");
