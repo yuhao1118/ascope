@@ -11,7 +11,12 @@ import { operationFor } from "../dist/commands/dispatch.js";
 // Execute the shipped declarations in a fresh realm. Importing the TS modules
 // directly would hide missing dependencies that only fail inside Electron.
 function renderer(name, window = {}) {
-  return runInNewContext("(" + declaration(name) + ")", { window, structuredClone, TextEncoder });
+  return runInNewContext("(" + declaration(name) + ")", {
+    window,
+    structuredClone,
+    TextEncoder,
+    performance,
+  });
 }
 
 test("every renderer entry ships as a standalone function and unknown names fail closed", () => {
@@ -109,4 +114,178 @@ test("source acknowledgements cannot overwrite a different connection or reset n
   assert.deepEqual(calls, []);
   assert.equal(finish(["log"], native), true);
   assert.deepEqual(calls, ["pause", "idle"]);
+});
+
+function readFixture(tab, log = {}) {
+  const window = {
+    tabs: { tabList: [tab], getSelectedTab: () => 0 },
+    log: { getTimestampRange: () => [100, 120], ...log },
+    selection: { getRenderTime: () => 115 },
+    getLoadingFields: () => new Set(),
+  };
+  const read = renderer("readView", window);
+  return async (opts, native = { historicalSources: [] }) =>
+    structuredClone(await read({ command: "view read", types, opts, timeout: 100 }, native));
+}
+
+test("Table pages only changes in the interval, holding earlier values and excluding future ones", async () => {
+  const fields = {
+    a: { getTimestamps: () => [101, 109], data: { values: [0, 2] } },
+    b: { getTimestamps: () => [105, 110], data: { values: [false, true] } },
+  };
+  const read = readFixture(
+    { type: Tab.table, controller: { UUID: "t", saveState: () => ["a", "b"] } },
+    { getTimestamps: () => [101, 105, 109, 110], getField: (key) => fields[key] },
+  );
+  const first = await read({ from: "5", to: "9", limit: "1" });
+  assert.deepEqual([first.fromSec, first.toSec, first.timeSec], [105, 109, 115]);
+  assert.deepEqual(first.items, [{ time: 105, values: [0, false] }]);
+  assert.equal(first.total, 2);
+  assert.equal(first.truncated, true);
+  const next = await read({ absolute: true, from: "105", to: "109", offset: "1" });
+  assert.deepEqual(next.items, [{ time: 109, values: [2, false] }]);
+  assert.equal(next.truncated, false);
+  assert.deepEqual((await read({ from: "5", to: "9", offset: "3" })).items, []);
+  const empty = await read({ from: "6", to: "8" });
+  assert.equal(empty.ready, true);
+  assert.equal(empty.total, 0);
+  const all = await read({});
+  assert.equal(all.total, 4);
+  assert.equal("fromSec" in all, false);
+  assert.deepEqual(all.items[0].values, [0, null]);
+  fields.a.data.values[1] = "x".repeat(2 ** 20);
+  assert.equal((await read({ from: "9", to: "9" })).error, "TOO_LARGE");
+});
+
+test("Console keeps tied timestamps and applies the current text filter before paging", async () => {
+  const lines = [
+    { timestamp: 101, value: "warning before" },
+    { timestamp: 102, value: "Warning 1", isWarning: true },
+    { timestamp: 102, value: "debug" },
+    { timestamp: 102, value: "warning 2" },
+    { timestamp: 104, value: "warning after" },
+  ];
+  const input = { value: "!DEBUG" };
+  const read = readFixture({
+    type: Tab.console,
+    controller: { UUID: "c", getCommand: () => ({ keyAvailable: true, key: "msg", lines }) },
+    renderer: { FILTER_INPUT: input },
+  });
+  const interval = { from: "2", to: "2", limit: "1" };
+  const first = await read(interval);
+  assert.equal(first.total, 2);
+  assert.equal(first.truncated, true);
+  assert.deepEqual(first.items, [lines[1]]);
+  assert.deepEqual((await read({ ...interval, offset: "1" })).items, [lines[3]]);
+  assert.equal(input.value, "!DEBUG");
+  input.value = "DeBug";
+  assert.deepEqual((await read({ ...interval, absolute: true, from: "102", to: "104" })).items, [lines[2]]);
+  assert.equal((await read({ from: "3", to: "4" })).total, 0);
+  assert.equal((await read({ from: "-1", to: "0" })).error, "OUT_OF_RANGE");
+  assert.equal((await read({ from: "0", to: "21" })).error, "OUT_OF_RANGE");
+});
+
+test("ranged reads reject a source that is disconnected or replaced during decoding", async () => {
+  const tab = { type: Tab.table, controller: { UUID: "t" } };
+  const window = {
+    tabs: { tabList: [tab], getSelectedTab: () => 0 },
+    log: { getTimestampRange: () => [0, 10] },
+    getLoadingFields: () => new Set(),
+  };
+  const read = renderer("readView", window);
+  const request = { command: "view read", types, opts: { from: "1", to: "2" }, timeout: 100 };
+  const stopped = { liveActive: true, liveSource: { status: 4 }, historicalSources: [] };
+  assert.equal((await read(request, stopped)).error, "SOURCE_NOT_READY");
+  const source = {
+    status: 4,
+    updateFieldRequest() {
+      window.log = { ...window.log };
+    },
+  };
+  assert.equal((await read(request, { historicalSources: [{ source }] })).error, "SOURCE_CHANGED");
+});
+
+test("a graph never presents a clipped trace as the value at an off-screen time", async () => {
+  const read = readFixture(
+    {
+      type: Tab.graph,
+      controller: {
+        UUID: "g",
+        saveState: () => ({
+          leftSources: [{ visible: true, logKey: "x" }],
+          rightSources: [],
+          discreteSources: [],
+        }),
+        getCommand: () => ({
+          timeRange: [105, 110],
+          leftFields: [{ timestamps: [105, 109], values: [5, 9] }],
+          rightFields: [],
+          discreteFields: [],
+        }),
+      },
+    },
+    { getFieldKeys: () => ["x"] },
+  );
+  for (const opts of [{}, { at: "4" }, { at: "111", absolute: true }]) {
+    const result = await read(opts);
+    assert.equal(result.ready, false);
+    assert.deepEqual(result.visible, [105, 110]);
+    assert.match(result.reason, /data sample/);
+    assert.equal("data" in result, false);
+  }
+  assert.equal((await read({ at: "5" })).data.leftFields[0].value, 5);
+  assert.equal((await read({ at: "10" })).data.leftFields[0].value, 9);
+  assert.equal((await read({ from: "5", to: "10" })).error, "USAGE");
+  assert.equal((await read({ at: "25" })).error, "OUT_OF_RANGE");
+  assert.equal((await read({}, { liveActive: true, liveSource: { status: 1 } })).error, "SOURCE_NOT_READY");
+});
+
+test("live follow samples once at the live clock even when the buffer ends earlier", async () => {
+  let mode = 3,
+    clockReads = 0;
+  const fields = {
+    goal: { getTimestamps: () => [104], data: { values: [1.1] } },
+    position: { getTimestamps: () => [105], data: { values: [1.07] } },
+    empty: { getTimestamps: () => [], data: { values: [] } },
+  };
+  const window = {
+    selection: {
+      getMode: () => mode,
+      getSelectedTime: () => 105.02,
+      getCurrentLiveTime: () => 105.02 + clockReads++,
+    },
+    log: {
+      getFieldKeys: () => Object.keys(fields),
+      getTimestampRange: () => [100, 105],
+      getField: (key) => fields[key],
+      getType: () => 2,
+    },
+    getLoadingFields: () => new Set(),
+  };
+  const data = renderer("data", window);
+  const native = { liveActive: true, liveSource: { status: 2 }, historicalSources: [] };
+  const sample = (opts = {}) =>
+    data({ command: "data sample", words: ["goal", "position", "empty", "missing"], opts }, native);
+  const result = structuredClone(await sample());
+  assert.equal(result.requestedSec, 105.02);
+  assert.equal(clockReads, 1);
+  assert.deepEqual(result.items, [
+    { key: "goal", value: 1.1, sampleSec: 104, relativeSec: 4 },
+    { key: "position", value: 1.07, sampleSec: 105, relativeSec: 5 },
+    { key: "empty", reason: "DATA_NOT_READY" },
+    { key: "missing", reason: "NO_KEY" },
+  ]);
+  assert.equal((await sample({ at: "5.02" })).error, "OUT_OF_RANGE");
+  assert.equal((await sample({ at: "4" })).items[1].reason, "NO_SAMPLE");
+  assert.equal((await sample({ at: "-1" })).error, "OUT_OF_RANGE");
+  mode = 1;
+  assert.equal((await sample()).error, "OUT_OF_RANGE");
+  mode = 3;
+  window.selection.getCurrentLiveTime = () => null;
+  assert.equal((await sample()).error, "SOURCE_NOT_READY");
+  window.selection.getCurrentLiveTime = () => 105.02;
+  native.liveSource.status = 4;
+  assert.equal((await sample()).error, "SOURCE_NOT_READY");
+  native.liveActive = false;
+  assert.equal((await sample()).error, "OUT_OF_RANGE");
 });

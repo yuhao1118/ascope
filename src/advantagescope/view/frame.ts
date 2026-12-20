@@ -1,4 +1,5 @@
 import { Tab } from "../../core/catalog.js";
+import { timestampBound } from "../data/timestamps.js";
 
 // Override the synchronous time getter for one frame only, preserving its original property descriptor.
 export function readFrame(tab: any, cursor: number, meta: object) {
@@ -16,9 +17,19 @@ export function readFrame(tab: any, cursor: number, meta: object) {
     else delete s.getRenderTime;
   }
   if (type === Tab.graph) {
+    // LineGraphController clips traces to its viewport, even for a different requested time.
+    const [start, end] = result.timeRange;
+    if (cursor < start || cursor > end)
+      return {
+        ...meta,
+        ready: false,
+        visible: result.timeRange,
+        reason:
+          "Time outside the visible graph. Use data sample for raw values or time range to move the graph.",
+      };
     for (const name of ["leftFields", "rightFields", "discreteFields"]) {
       result[name] = result[name].map(({ timestamps, values, ...field }: any) => {
-        const i = timestamps.findLastIndex((ts: number) => ts <= cursor);
+        const i = timestampBound(timestamps, cursor, "upper") - 1;
         return { ...field, sampleSec: timestamps[i] ?? null, value: values[i] ?? null };
       });
     }

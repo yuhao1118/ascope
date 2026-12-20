@@ -28,10 +28,17 @@ Use `--tab UUID` to target a specific tab. `view show` reports settings and bind
 
 - **Swerve.** Run `tab add swerve`. Bind targets with `view bind "$MODULE_TARGETS" --as module-velocities --set "color=#0000ff"` and measurements with `view bind "$MEASURED" --as module-velocities --set "color=#ff0000"`. Use `--as rotation` for heading. Verify `arrangement` and units. Module positions cannot supply velocities.
 - **Joysticks.** Use `tab add joysticks` and `view set --set "slot0=Generic Joystick"`. Compare buttons and drivetrain state at the same `--at` time. Check both `configured` and `available` for each slot.
-- **Table and Console.** Bind `column` entries and page with `--limit` and `--offset`. For Console, bind a `message`, then use `view set --set 'filter=!debug' --set highlight=true`. `view export console.txt --filtered` writes only matching lines. `view jump 10` scrolls the selected tab. `time seek 10` moves the time cursor.
+- **Table and Console.** Bind Table fields as `column` or a Console field as `message`. Use `view set --set 'filter=!debug' --set highlight=true` to exclude debug messages and highlight warnings and errors. `view export console.txt --filtered` exports all matching messages across the log. See [event review](#review-an-event) for time ranges.
 - **Mechanism and Points.** Bind a `mechanism` to a Mechanism tab. For separate X and Y arrays in Points, use a parent such as `plus-split` and a `component` child.
 - **Metadata.** The tab is a singleton. Use `view read --match ProjectName --source real` to filter by key and source.
 - **Video.** Select the Video tab first. The user chooses a local file. Run `video open --interactive` only when interaction was requested. Verify readiness with `video status`. Use `video sync lock` to link the current frame to the selected log time. Before independent frame stepping, run `video sync unlock` and `video pause`. Reload video after restoring a layout.
+
+## Review an event
+
+1. Locate the event with `data series KEY --from 0 --to 90 --json`, using the actual log duration. Keep its full timestamp. Check `view show` for bindings and Console filters.
+2. On a bound Table or Console, run `view read --tab UUID --from 62 --to 62.1 --json` with an interval around the event. Use both endpoints together. Add `--absolute` for original timestamps. The returned `fromSec`, `toSec`, Table `time` and Console `timestamp` use absolute seconds. `timeSec` describes the current cursor. The read leaves the cursor and scroll position alone. To scroll the selected tab, use `view jump 62`. To move the cursor, use `time seek 62`.
+3. The interval includes both endpoints. `total` counts matching rows after filtering. Continue with the same interval and `--offset` if `truncated`. Table rows carry forward earlier samples. A `null` cell has no known value, and an empty interval can mean nothing changed. For a single instant use `data sample KEY1 KEY2 --at 62.031138 --json`. Simultaneous changes alone do not prove causation.
+4. For a Line Graph, check `ready` before using any value. When the requested time falls outside the absolute bounds in `visible`, use `view show` to identify keys and read their raw values with `data sample` at the same time. To reuse the exact `timeSec` from the graph response, pass `--at TIME --absolute`. Label raw values clearly. If the question requires graph units or filters and changing the view is in scope, run `time range 62 62.1` and repeat `view read --at 62.031138 --json` on the graph.
 
 ## Compare voltages with a Statistics recipe
 

@@ -32,8 +32,8 @@ export const commands: Record<string, Signature> = {
 
   "view read": [
     "",
-    "tab at absolute offset limit match source",
-    "Read native view results. Use time seek for cursor views",
+    "tab at from to absolute offset limit match source",
+    "Read a frame with --at or Table and Console rows with --from and --to",
   ],
   "view set": ["", "tab !set if-revision", "Change settings with repeatable --set NAME=VALUE"],
   "view edit": ["binding", "tab set as if-revision", "Change binding options or role"],
@@ -67,7 +67,11 @@ export const commands: Record<string, Signature> = {
   "video sync": ["mode", "tab", "auto, lock or unlock video sync"],
 
   "data describe": ["key", "", "Inspect type, metadata and origin"],
-  "data sample": ["key...", "at absolute", "Sample multiple fields at one time"],
+  "data sample": [
+    "key...",
+    "at absolute",
+    "Sample fields at one time, including the live cursor in follow mode",
+  ],
   "data tree": ["", "prefix offset limit", "Browse field tree"],
   "data export": [
     "file",

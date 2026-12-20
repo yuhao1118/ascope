@@ -3,6 +3,7 @@ import { fieldKinds } from "../core/catalog.js";
 import type { Request } from "./protocol.js";
 import { sampleFields } from "./data/sample.js";
 import { loadField } from "./data/load.js";
+import { timestampBound } from "./data/timestamps.js";
 
 const kinds = fieldKinds;
 
@@ -132,19 +133,6 @@ async function readSamples(request: Request, n: any) {
       hint: "Use data list --match with the parent key and read a decoded child.",
     };
 
-  // Upper/lower bounds exclude the adjacent points returned by Log.getRange.
-
-  function bound(time: number, after: boolean) {
-    let lo = 0,
-      hi = timestamps.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >>> 1;
-      if (timestamps[mid] < time || (after && timestamps[mid] === time)) lo = mid + 1;
-      else hi = mid;
-    }
-    return lo;
-  }
-
   const requestedSec =
     implicit && live && [0, 3].includes(w.selection.getMode()) ? w.selection.getCurrentLiveTime() : from;
 
@@ -158,12 +146,12 @@ async function readSamples(request: Request, n: any) {
 
   let result;
   if (point) {
-    const index = bound(requestedSec, true) - 1;
+    const index = timestampBound(timestamps, requestedSec, "upper") - 1;
     if (index < 0) return { error: "NO_SAMPLE", message: "No sample at or before the requested time" };
     result = { key, originSec, requestedSec, ...sample(index) };
   } else {
-    const first = bound(from, false),
-      total = bound(to, true) - first;
+    const first = timestampBound(timestamps, from, "lower"),
+      total = timestampBound(timestamps, to, "upper") - first;
     const items = Array.from({ length: Math.max(0, Math.min(limit, total - offset)) }, (_, i) =>
       sample(first + offset + i),
     );

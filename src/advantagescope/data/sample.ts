@@ -1,5 +1,6 @@
 import { bounded } from "../bounded.js";
 import type { Request } from "../protocol.js";
+import { timestampBound } from "./timestamps.js";
 
 // Sample every field at the same instant and report missing values per field.
 export async function sampleFields({ words, opts, timeout }: Request, n: any) {
@@ -13,11 +14,20 @@ export async function sampleFields({ words, opts, timeout }: Request, n: any) {
   )
     return { error: "SOURCE_NOT_READY", message: "Check source status" };
   const [originSec, end] = log.getTimestampRange();
-  const at =
-    opts.at === undefined
-      ? (w.selection.getSelectedTime() ?? end)
-      : Number(opts.at) + (opts.absolute ? 0 : originSec);
-  if (at < originSec || at > end) return { error: "OUT_OF_RANGE", message: "Outside source range" };
+  // In live follow the clock can advance between packets. Capture it once for all fields.
+  const following = opts.at === undefined && n.liveActive && w.selection.getMode() === 3;
+  let at: number;
+  if (following) {
+    at = w.selection.getCurrentLiveTime();
+    if (!Number.isFinite(at)) return { error: "SOURCE_NOT_READY", message: "Live clock unavailable" };
+  } else {
+    at =
+      opts.at === undefined
+        ? (w.selection.getSelectedTime() ?? end)
+        : Number(opts.at) + (opts.absolute ? 0 : originSec);
+  }
+  if (at < originSec || (!following && at > end))
+    return { error: "OUT_OF_RANGE", message: "Outside source range" };
   // Extend only the synchronous historical decoder request, never live subscriptions.
   if (!opts.port && n.historicalSources.length) {
     const descriptor = Object.getOwnPropertyDescriptor(tabs, "getActiveFields");
@@ -40,7 +50,7 @@ export async function sampleFields({ words, opts, timeout }: Request, n: any) {
     if ([0, 7].includes(log.getType(key))) return { key, reason: "READ_CHILDREN" };
     const field = log.getField(key),
       ts = field.getTimestamps();
-    const index = ts.findLastIndex((time: number) => time <= at);
+    const index = timestampBound(ts, at, "upper") - 1;
     if (index < 0) return { key, reason: ts.length ? "NO_SAMPLE" : "DATA_NOT_READY" };
     return {
       key,

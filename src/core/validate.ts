@@ -22,6 +22,12 @@ export function validate(
 
   if (prefixes.length > 1 && command !== "data export") usage("Duplicate --prefix");
   if (command.endsWith(" move") && !!opts.before === !!opts.after) usage("Choose --before or --after");
+  if (command === "view read" && (seen.has("from") || seen.has("to"))) {
+    if (!seen.has("from") || !seen.has("to") || seen.has("at"))
+      usage("Use --from and --to together without --at");
+    if (Number(opts.from) > Number(opts.to)) usage("--from must not exceed --to");
+    if (opts.match || opts.source) usage("Metadata filters cannot be used with a time range");
+  }
   if (command === "view clear" && !!opts.axis === !!opts.all) usage("Choose --axis or --all");
   if (
     command === "source connect" &&
