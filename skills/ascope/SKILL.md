@@ -2,12 +2,12 @@
 name: ascope
 description: Use the ascope CLI to operate the AdvantageScope desktop app. Compare robot logs, monitor simulation or an authorized robot, locate events, configure and read 12 view types, capture screenshots, save layouts, and export data. For offline batch statistics alone, prefer the project's existing log analysis tools.
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Operate AdvantageScope with ascope
 
-Respect the project's pinned CLI version. Substitute `node_modules/.bin/ascope` or `npx ascope@0.2.0` for `ascope` where appropriate. If the command is missing, check project dependencies and `PATH`. Avoid downloading an unverified package with the same name. Desktop control requires Node.js 22.15 or later and a complete AdvantageScope 27.0.0-alpha-6 installation on Windows, Linux, or macOS.
+Respect the project's pinned CLI version. Substitute `node_modules/.bin/ascope` or `npx ascope@0.3.0` for `ascope` where appropriate. If the command is missing, check project dependencies and `PATH`. Avoid downloading an unverified package with the same name. Desktop control requires Node.js 22.15 or later and a complete AdvantageScope 27.0.0-alpha-6 installation on Windows, Linux, or macOS.
 
 Run `ascope doctor --json` first, then `ascope --version`. A global installation with automatic updates enabled checks for updates before diagnostics. Inspect the optional `data.update`. If an update succeeded or the version differs from this Skill, use `ascope skill path --json` to find the current package's `SKILL.md` and references. Follow the installed CLI's `--help`. If an update fails, continue with the diagnostics. Do not retry automatically, enable updates, or overwrite local edits.
 
