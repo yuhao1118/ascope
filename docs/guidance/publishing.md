@@ -40,7 +40,7 @@ Configure [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) in th
 | Environment name | Leave blank |
 | Allowed actions | Allow `npm publish`. No `npm dist-tag` permission is needed. |
 
-After verification, merge the prepared release changes into `main`. Open [Publish to npm](https://github.com/yuhao1118/ascope/actions/workflows/publish.yml), choose **Run workflow** and `main`, and enter the package name and version in `package`, for example `ascope@0.2.0`.
+After verification, merge the prepared release changes into `main`. Open [Publish to npm](https://github.com/yuhao1118/ascope/actions/workflows/publish.yml), choose **Run workflow** and `main`, and enter the package name and version in `package`, for example `ascope@0.3.0`.
 
 The [publishing workflow](../../.github/workflows/publish.yml) accepts only this repository's `main` branch. It reruns CI, matches the resulting tarball's name and version against the input, and publishes that file with provenance.
 
