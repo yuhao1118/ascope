@@ -17,6 +17,7 @@ test("reject ambiguous or unbounded commands", () => {
     "data list --limit 501",
     "app start --session ../x",
     "data series k --from 2",
+    "data series k --from 2 --to 3 --sampling fixed",
     "view read --from 10",
     "view read --to 15",
     "view read --from 20 --to 10",

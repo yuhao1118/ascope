@@ -136,8 +136,12 @@ test("hidden secret and external preference writes", async (t) => {
 test("batch references, idempotence and rejection before write", (t) => {
   const spec = [
     { key: "reference", parentKey: "ref" },
-    { key: "absoluteError", childOf: "ref" },
-  ].map((x) => ({ ...x, options: [], sourceTypes: ["Number"] }));
+    {
+      key: "absoluteError",
+      childOf: ["ref", "other"],
+      options: [{ key: "sampling", values: ["time", "samples"] }],
+    },
+  ].map((x) => ({ options: [], ...x, sourceTypes: ["Number"] }));
   let state = { sources: [], timeRange: "visible", rangeMin: 0, rangeMax: 10, stepSize: 1 },
     writes = 0;
   const controller = {
@@ -162,7 +166,7 @@ test("batch references, idempotence and rejection before write", (t) => {
     type: "statistics",
     bindings: [
       { ref: "r", key: "a", as: "reference" },
-      { parent: "r", key: "b", as: "absolute-error" },
+      { parent: "r", key: "b", as: "absolute-error", options: { sampling: "samples" } },
     ],
   };
   const apply = (recipe, opts = {}) =>
@@ -176,9 +180,60 @@ test("batch references, idempotence and rejection before write", (t) => {
   assert.equal(writes, 0);
   const updated = apply(recipe, { "if-revision": plan.revision });
   assert.equal(updated.bindings[1].parent, updated.bindings[0].id);
+  assert.equal(updated.bindings[1].options.sampling, "samples");
   assert.equal(apply(recipe, { "if-revision": plan.revision }).error, "STALE_REF");
   assert.equal(apply(recipe).unchanged, true);
   assert.equal(writes, 1);
+});
+
+test("Beta 2 camera vision parents work without allowing incompatible children", (t) => {
+  const sourceTypes = ["Number"];
+  const config = [
+    { key: "robot", parentKey: "robot" },
+    { key: "camera", parentKey: "camera" },
+    { key: "vision", childOf: ["robot", "camera"] },
+    { key: "rotationOverride", childOf: "robot" },
+  ].map((x) => ({ ...x, sourceTypes, options: [] }));
+  let state = { field: "FRC:Axes", sources: [], orientation: 0, size: "small" };
+  const controller = {
+    UUID: "field",
+    FIELD_SELECT: { options: [{ value: "FRC:Axes" }] },
+    sourceList: { config: { types: config } },
+    saveState: () => state,
+    restoreState: (value) => {
+      state = value;
+    },
+  };
+  const tab = { type: 2, controller, renderer: { saveState: () => null } };
+  target(t, {
+    assets: { field3ds: [], robots: [] },
+    tabs: { tabList: [tab], getSelectedTab: () => 0, activeSatellites: [] },
+    log: { getFieldKeys: () => ["a", "b", "c"], getStructuredType: () => null, getType: () => 2 },
+  });
+  const invoke = (request) =>
+    view({ words: [], opts: {}, settings: {}, types, ...request }, { revision: JSON.stringify });
+  const bindings = [
+    { ref: "a", key: "a", as: "robot" },
+    { key: "b", as: "vision", parent: "a" },
+    { key: "c", as: "rotation", parent: "a" },
+  ];
+  const recipe = { version: 1, type: "field2d", bindings };
+  const result = invoke({ command: "view apply", recipe });
+  assert.equal(result.bindings[1].parent, result.bindings[0].id);
+  const blocked = invoke({ command: "view edit", words: [result.bindings[0].id], opts: { as: "camera" } });
+  assert.equal(blocked.error, "HAS_CHILDREN");
+  assert.equal(state.sources[0].type, "robot");
+  const camera = invoke({
+    command: "view apply",
+    recipe: {
+      ...recipe,
+      bindings: [
+        { ref: "a", key: "a", as: "camera" },
+        { key: "b", as: "vision", parent: "a" },
+      ],
+    },
+  });
+  assert.equal(camera.bindings[4].parent, camera.bindings[3].id);
 });
 
 test("video frame and sync state require loaded media, lock protects independent seek", async (t) => {

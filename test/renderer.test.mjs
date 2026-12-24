@@ -240,6 +240,42 @@ test("a graph never presents a clipped trace as the value at an off-screen time"
   assert.equal((await read({}, { liveActive: true, liveSource: { status: 1 } })).error, "SOURCE_NOT_READY");
 });
 
+test("Beta 2 sample markers use change timestamps for their values", async () => {
+  const read = readFixture(
+    {
+      type: Tab.graph,
+      controller: {
+        UUID: "g",
+        saveState: () => ({
+          leftSources: [],
+          rightSources: [],
+          discreteSources: [{ visible: true, logKey: "x" }],
+        }),
+        getCommand: () => ({
+          timeRange: [105, 110],
+          leftFields: [],
+          rightFields: [],
+          discreteFields: [
+            {
+              type: "samples",
+              timestamps: [105, 106, 107, 108, 109],
+              changeTimestamps: [104, 109],
+              values: ["old", "new"],
+            },
+          ],
+          commands: [{ name: "test command", start: 105, end: 109 }],
+        }),
+      },
+    },
+    { getFieldKeys: () => ["x"] },
+  );
+  const result = await read({ at: "8" });
+  assert.equal(result.data.discreteFields[0].sampleSec, 108);
+  assert.equal(result.data.discreteFields[0].valueChangedSec, 104);
+  assert.equal(result.data.discreteFields[0].value, "old");
+  assert.equal(result.data.commands[0].name, "test command");
+});
+
 test("live follow samples once at the live clock even when the buffer ends earlier", async () => {
   let mode = 3,
     clockReads = 0;

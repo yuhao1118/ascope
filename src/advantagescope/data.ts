@@ -150,16 +150,31 @@ async function readSamples(request: Request, n: any) {
     if (index < 0) return { error: "NO_SAMPLE", message: "No sample at or before the requested time" };
     result = { key, originSec, requestedSec, ...sample(index) };
   } else {
-    const first = timestampBound(timestamps, from, "lower"),
-      total = timestampBound(timestamps, to, "upper") - first;
-    const items = Array.from({ length: Math.max(0, Math.min(limit, total - offset)) }, (_, i) =>
-      sample(first + offset + i),
-    );
+    const mode = opts.sampling ?? "changes";
+    const samples = mode === "samples";
+    // Beta 2 reconstructs AdvantageKit loop samples and exposes recorded duplicate timestamps.
+    // Use the native index and hold the last changed value; never invent a hardware timestamp.
+    const times: number[] = samples ? log.getSampleTimestamps([key], from, to) : timestamps;
+    const first = timestampBound(times, from, "lower"),
+      total = timestampBound(times, to, "upper") - first;
+    const items = Array.from({ length: Math.max(0, Math.min(limit, total - offset)) }, (_, i) => {
+      const j = first + offset + i;
+      if (!samples) return sample(j);
+      const time = times[j];
+      const index = timestampBound(timestamps, time, "upper") - 1;
+      return {
+        sampleSec: time,
+        relativeSec: time - originSec,
+        value: index < 0 ? null : field.data.values[index],
+        valueChangedSec: timestamps[index] ?? null,
+      };
+    });
     result = {
       key,
       originSec,
       fromSec: from,
       toSec: to,
+      ...(samples ? { sampling: mode } : {}),
       items,
       total,
       offset,

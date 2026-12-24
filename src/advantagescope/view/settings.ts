@@ -10,7 +10,7 @@ function vector(value: any, length: number) {
 
 // Map CLI settings to native controller or renderer fields. Check histogram bounds after applying all values.
 export function setValues(draft: Draft, values: Record<string, any>) {
-  const { type, c, choices, next, cameras, n } = draft;
+  const { type, c, choices, next, cameras, customCameras, n } = draft;
   const w = window as any;
   for (const [k, input] of Object.entries(values)) {
     if (!Object.hasOwn(choices, k)) fail("USAGE", "Unsupported setting " + k);
@@ -52,7 +52,8 @@ export function setValues(draft: Draft, values: Record<string, any>) {
     } else if (type === Tab.field3d) {
       if (!next.renderer) fail("DATA_NOT_READY", "Select the 3D field until its camera initializes");
       if (k === "cameraPosition" || k === "cameraTarget") v = vector(v, 3);
-      if (k === "camera" && (v < -9 || v >= cameras.length)) fail("USAGE", "Invalid camera index");
+      if (k === "camera" && (v < -9 || v >= cameras.length + customCameras.length))
+        fail("USAGE", "Invalid camera index");
       next.renderer[k === "camera" ? "cameraIndex" : k === "fov" ? "orbitFov" : k] = v;
     } else if (type === Tab.graph && k.endsWith("Range")) {
       const pair = v === "auto" ? null : vector(v, 2);

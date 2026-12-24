@@ -20,8 +20,9 @@ function validateField(v: any, w: any, invalid: () => ReturnType<typeof bad>) {
       "rotationOverrideLegacy",
       "trajectory",
       "heatmap",
+      "camera",
       ...(three
-        ? ["component", "mechanism", "gamePiece", "aprilTag", "aprilTagIDs", "axes", "cone", "cameraOverride"]
+        ? ["component", "mechanism", "gamePiece", "aprilTag", "aprilTagIDs", "axes", "cone"]
         : ["arrow"]),
     ])
   )
@@ -70,7 +71,10 @@ export function validateTab(v: any, i: number, types: string[], warnings: string
         )
           return invalid();
       }
-      if (!list(c.discreteSources, ["graph", "stripes", "alerts"]) || typeof c.showRobotMode !== "boolean")
+      if (
+        !list(c.discreteSources, ["graph", "stripes", "alerts", "samples", "commandsV3"]) ||
+        typeof c.showRobotMode !== "boolean"
+      )
         return invalid();
       break;
     case Tab.field2d:

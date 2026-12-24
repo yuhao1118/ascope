@@ -8,6 +8,7 @@ import { Client } from "../dist/cdp/client.js";
 import { hubTargets, select } from "../dist/cdp/discovery.js";
 import { clock } from "../dist/core/result.js";
 import { data } from "../dist/advantagescope/data.js";
+import { exportData } from "../dist/commands/export.js";
 import { save, readLog, readLayout } from "../dist/commands/files.js";
 import { stateRoot } from "../dist/session/platform.js";
 import { layout } from "../dist/advantagescope/layout.js";
@@ -98,6 +99,56 @@ test("timestamp boundaries, empty and nonfinite data and paging", async (t) => {
   assert.equal(series.truncated, true);
   field.data.values[0] = "a".repeat(1024 * 1024);
   assert.equal((await get(1)).error, "TOO_LARGE");
+});
+
+test("sample series preserves repeats, change time, interval and pagination", async (t) => {
+  const key = "/value";
+  const field = { getTimestamps: () => [10, 13], data: { values: [0, 1] } };
+  global.window = {
+    log: {
+      getFieldKeys: () => [key],
+      getField: () => field,
+      getType: () => 2,
+      getTimestampRange: () => [10, 14],
+      getSampleTimestamps: (keys, from, to) => {
+        assert.deepEqual(keys, [key]);
+        return [10, 11, 12, 13, 14].filter((x) => from <= x && x <= to);
+      },
+    },
+    selection: { getCurrentLiveTime: () => null },
+    getLoadingFields: () => new Set(),
+  };
+  t.after(() => delete global.window);
+  const query = (opts) => data({ command: "data series", words: [key], opts, timeout: 30 });
+  const changes = await query({ from: 1, to: 4 });
+  assert.equal(changes.total, 1);
+  const all = await query({ from: 1, to: 4, sampling: "samples", limit: 2, offset: 1 });
+  assert.equal(all.total, 4);
+  assert.equal(all.truncated, true);
+  assert.deepEqual(all.items, [
+    { sampleSec: 12, relativeSec: 2, value: 0, valueChangedSec: 10 },
+    { sampleSec: 13, relativeSec: 3, value: 1, valueChangedSec: 13 },
+  ]);
+});
+
+test("export accepts all-samples modes and rejects removed or invalid modes before writing", async () => {
+  const client = {
+    native: async (name, request) => {
+      assert.equal(name, "encode");
+      assert.equal(request.opts.sampling, "samples");
+      return { error: "SOURCE_NOT_READY" };
+    },
+  };
+  for (const format of ["csv-table", "csv-list", "wpilog", "mcap"]) {
+    const file = path.join(temp, "sample." + (format.startsWith("csv") ? "csv" : format));
+    const send = (opts) => exportData(client, { words: [file], opts: { format, ...opts } });
+    assert.equal((await send({ sampling: "samples" })).error, "SOURCE_NOT_READY");
+    await assert.rejects(send({ sampling: "akit" }), /Beta 2 removed akit/);
+    if (format !== "csv-table")
+      await assert.rejects(send({ sampling: "fixed", "period-ms": 20 }), { code: "USAGE" });
+    await assert.rejects(send({ sampling: "samples", "period-ms": 20 }), { code: "USAGE" });
+    assert.equal(fs.existsSync(file), false);
+  }
 });
 
 test("empty field request restores temporary tab and reports unready", async (t) => {

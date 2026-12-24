@@ -95,6 +95,8 @@ export function validate(
     (words.some((x) => !Number.isFinite(Number(x))) || Number(opts.speed) <= 0)
   )
     usage("Expected finite seconds and positive speed");
+  if (command === "data series" && opts.sampling && !["changes", "samples"].includes(String(opts.sampling)))
+    usage("Select --sampling changes or samples");
   if (command === "view bind") validateRole(opts);
 }
 

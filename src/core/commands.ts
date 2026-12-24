@@ -80,7 +80,11 @@ export const commands: Record<string, Signature> = {
   ],
   "data list": ["", "match offset limit", "Discover keys and types"],
   "data get": ["key", "at absolute", "Read the last sample at or before a time"],
-  "data series": ["key", "!from !to absolute offset limit", "Read changes in an inclusive interval"],
+  "data series": [
+    "key",
+    "!from !to absolute offset limit sampling",
+    "Read changes or recorded samples in an inclusive interval",
+  ],
 
   "sidebar show": ["", "", "Inspect sidebar"],
   "sidebar set": ["", "!width", "Set sidebar width in pixels"],

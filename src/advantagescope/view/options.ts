@@ -3,7 +3,8 @@ import type { Options } from "../../core/result.js";
 import { fail, type Draft } from "./draft.js";
 
 export function viewOptions(draft: Draft, opts: Options, types: string[]) {
-  const { id, log, lookup, schema, raw, type, choices, fields, models, variants, cameras, n } = draft;
+  const { id, log, lookup, schema, raw, type, choices, fields, models, variants, cameras, customCameras, n } =
+    draft;
   const w = window as any;
   if (opts.key && opts.binding) fail("USAGE", "Choose --key or --binding");
   if (opts.key && !log.getFieldKeys().includes(opts.key)) fail("NO_KEY", "Unknown field");
@@ -26,6 +27,7 @@ export function viewOptions(draft: Draft, opts: Options, types: string[]) {
       type === Tab.field3d
         ? {
             fixed: cameras,
+            custom: customCameras.map((name, i) => ({ name, index: cameras.length + i })),
             orbitField: -1,
             orbitRobot: -2,
             driverStationAuto: -3,

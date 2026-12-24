@@ -10,13 +10,17 @@ export async function exportData(client: Client, request: Request) {
     mode = String(opts.sampling ?? "changes");
   if (!["csv-table", "csv-list", "wpilog", "mcap"].includes(format))
     usage("Select csv-table, csv-list, wpilog or mcap");
+  if (mode === "akit")
+    usage(
+      "Beta 2 removed akit export. Use --sampling samples for recorded samples and AdvantageKit loop cycles",
+    );
   if (
-    !["changes", "fixed", "akit"].includes(mode) ||
+    !["changes", "fixed", "samples"].includes(mode) ||
     (!opts.sampling && opts["period-ms"]) ||
-    (opts.sampling && format !== "csv-table") ||
+    (mode === "fixed" && format !== "csv-table") ||
     (mode === "fixed" ? !(Number(opts["period-ms"]) > 0) : !!opts["period-ms"])
   )
-    usage("Only csv-table supports sampling. Use --period-ms with fixed");
+    usage("Use changes or samples for any format, or fixed with csv-table and --period-ms");
   const target = path.resolve(words[0]);
   if (!target.endsWith("." + (format.startsWith("csv") ? "csv" : format)))
     usage("Output extension must match --format");
