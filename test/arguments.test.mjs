@@ -37,6 +37,8 @@ test("reject ambiguous or unbounded commands", () => {
 
 test("group help, raw values and global options", () => {
   assert.match(parse(["time", "--help"]).help, /time seek/);
+  assert.match(parse(["data", "get", "--help"]).help, /last changed value/);
+  assert.match(parse(["data", "series", "--help"]).help, /valueChangedSec/);
   assert.deepEqual(parse(["--json", "data", "get", 'a "b"\n']).words, ['a "b"\n']);
 });
 

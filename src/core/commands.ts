@@ -70,7 +70,7 @@ export const commands: Record<string, Signature> = {
   "data sample": [
     "key...",
     "at absolute",
-    "Sample fields at one time, including the live cursor in follow mode",
+    "Read fields at one time, including the live cursor in follow mode",
   ],
   "data tree": ["", "prefix offset limit", "Browse field tree"],
   "data export": [
@@ -79,7 +79,7 @@ export const commands: Record<string, Signature> = {
     "Native csv-table, csv-list, wpilog or mcap export",
   ],
   "data list": ["", "match offset limit", "Discover keys and types"],
-  "data get": ["key", "at absolute", "Read the last sample at or before a time"],
+  "data get": ["key", "at absolute", "Read the last changed value at or before a time"],
   "data series": [
     "key",
     "!from !to absolute offset limit sampling",

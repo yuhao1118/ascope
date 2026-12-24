@@ -150,31 +150,36 @@ async function readSamples(request: Request, n: any) {
     if (index < 0) return { error: "NO_SAMPLE", message: "No sample at or before the requested time" };
     result = { key, originSec, requestedSec, ...sample(index) };
   } else {
-    const mode = opts.sampling ?? "changes";
-    const samples = mode === "samples";
-    // Beta 2 reconstructs AdvantageKit loop samples and exposes recorded duplicate timestamps.
-    // Use the native index and hold the last changed value; never invent a hardware timestamp.
-    const times: number[] = samples ? log.getSampleTimestamps([key], from, to) : timestamps;
-    const first = timestampBound(times, from, "lower"),
-      total = timestampBound(times, to, "upper") - first;
-    const items = Array.from({ length: Math.max(0, Math.min(limit, total - offset)) }, (_, i) => {
-      const j = first + offset + i;
-      if (!samples) return sample(j);
-      const time = times[j];
-      const index = timestampBound(timestamps, time, "upper") - 1;
+    const sampling = opts.sampling ?? "changes";
+    const allSamples = sampling === "samples";
+
+    // The native sample index includes reconstructed AdvantageKit loop cycles. Values are
+    // still held from the last change; neither index is a hardware acquisition timeline.
+    const seriesTimes: number[] = allSamples ? log.getSampleTimestamps([key], from, to) : timestamps;
+    const first = timestampBound(seriesTimes, from, "lower");
+    const total = timestampBound(seriesTimes, to, "upper") - first;
+    const pageSize = Math.max(0, Math.min(limit, total - offset));
+
+    const items = Array.from({ length: pageSize }, (_, i) => {
+      const seriesIndex = first + offset + i;
+      if (!allSamples) return sample(seriesIndex);
+
+      const sampleSec = seriesTimes[seriesIndex];
+      const changeIndex = timestampBound(timestamps, sampleSec, "upper") - 1;
       return {
-        sampleSec: time,
-        relativeSec: time - originSec,
-        value: index < 0 ? null : field.data.values[index],
-        valueChangedSec: timestamps[index] ?? null,
+        sampleSec,
+        relativeSec: sampleSec - originSec,
+        value: changeIndex < 0 ? null : field.data.values[changeIndex],
+        valueChangedSec: timestamps[changeIndex] ?? null,
       };
     });
+
     result = {
       key,
       originSec,
       fromSec: from,
       toSec: to,
-      ...(samples ? { sampling: mode } : {}),
+      ...(allSamples ? { sampling } : {}),
       items,
       total,
       offset,

@@ -33,3 +33,15 @@ The test uses the official released native Log and export worker for fixture gen
 ## Review
 
 Draft only, no merge or release. Complete ordinary managed/display desktop and historical fixture checks before declaring full platform compatibility. Headless real Electron now verifies the affected Beta 2 workflows, not only mocks or native module tests.
+
+## Independent PR review (December 24, 21:53 UTC+8)
+
+Re-read the project guidelines, inspected the exact PR head 17faa818 and compared affected native APIs against the official 4d3a53d tag. No new blocking functional defect found in that implementation. Corrected the user-facing ambiguity: `data get` and `data sample` return the last changed value and their `sampleSec` is a change time. Kept the JSON contract and default behavior unchanged. Grouped sample paging and value lookup to make the two indexes explicit; recorded file ownership in the plan. Tightened isolation cleanup and bounded the CLI subprocess in the headless test. No new production dependency, app permission, or CI workflow change.
+
+Reverified independently on the same Dot cloud platform (Linux x86_64, Node 24.24.0), using a new checkout and the official Beta 2 ZIP. Ordinary 54 tests, format, build, offline installation, license and installed Skill comparison, and installed `data series --help` passed. The expanded real official Electron smoke passed with the source build and again with the offline-installed CLI; native-module test passed as well.
+
+- Late-starting AdvantageKit field: first value at 12 seconds, exactly the three sample times 12, 13, 14; no synthetic sample before first value.
+- Both CSV formats: the five numeric sample times and values were checked individually. Reopened the actual `/Drive` WPILOG export through the real app/CLI, without the original AdvantageKit clock in the export, and observed five recorded entries `[10,11,12,13,14]` with `[4,4,4,7,7]` versus two changes. Checked the actual MCAP numeric messages (channel, log time, JSON value) in the generated uncompressed chunks, rather than merely the file signature; the native module test also checked the ordinary NT channel. The MCAP fixture assertion is test-only, not a production reader.
+- Exercised `view show`, `view options` and `view read` for the remaining original creatable tab types on the synthetic log; layout round trip including those tabs and the new 3D cameras passed.
+
+The above strengthens evidence for the already approved r1, not a redesign or expanded public contract. No private log or screenshot in Git. Standard managed startup with visible display, full historical fixture, platform desktop tests and hardware remain unverified, as before.

@@ -7,6 +7,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import { createBeta2Fixture } from "./beta2-fixture.mjs";
+import { assertMcapNumberSamples } from "./beta2-export.mjs";
 
 // Explicitly opt in to the official Electron headless backend and its ordinary software GL
 // driver. This is an externally attached test, not a managed app start or real-display test.
@@ -25,16 +26,19 @@ test("official Beta 2 Electron headless CLI smoke", { timeout: 120_000 }, async 
   let child;
   let stopped;
   t.after(async () => {
-    if (child && child.exitCode === null && child.signalCode === null) {
-      child.kill("SIGTERM");
-      await Promise.race([stopped, delay(3000)]);
-      // Only terminate the explicitly spawned isolated process.
-      if (child.exitCode === null && child.signalCode === null) {
-        child.kill("SIGKILL");
-        await stopped;
+    try {
+      if (child?.pid && child.exitCode === null && child.signalCode === null) {
+        child.kill("SIGTERM");
+        await Promise.race([stopped, delay(3000)]);
+        // Only terminate the explicitly spawned isolated process.
+        if (child.exitCode === null && child.signalCode === null) {
+          child.kill("SIGKILL");
+          await stopped;
+        }
       }
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
     }
-    fs.rmSync(directory, { recursive: true, force: true });
   });
 
   await createBeta2Fixture(bundles, fixture);
@@ -52,7 +56,7 @@ test("official Beta 2 Electron headless CLI smoke", { timeout: 120_000 }, async 
     { env, stdio: ["ignore", fd, fd] },
   );
   fs.closeSync(fd);
-  stopped = once(child, "exit");
+  stopped = once(child, "exit").catch(() => undefined);
 
   const portFile = path.join(profile, "DevToolsActivePort");
   let port;
@@ -67,7 +71,9 @@ test("official Beta 2 Electron headless CLI smoke", { timeout: 120_000 }, async 
       "15000",
       "--json",
     ];
-    const response = JSON.parse(execFileSync(process.execPath, argv, { env, encoding: "utf8" }));
+    const response = JSON.parse(
+      execFileSync(process.execPath, argv, { env, encoding: "utf8", timeout: 20_000 }),
+    );
     assert.equal(response.ok, true, args.join(" "));
     return response.data;
   }
@@ -123,15 +129,38 @@ test("official Beta 2 Electron headless CLI smoke", { timeout: 120_000 }, async 
   assert.equal(childCommand.parentId, parentCommand.id);
   assert.deepEqual(childCommand.requirements, ["Drive"]);
 
+  const expectedSamples = [
+    [10, 4],
+    [11, 4],
+    [12, 4],
+    [13, 7],
+    [14, 7],
+  ];
+  const exportedLog = path.join(directory, "wpilog.wpilog");
   for (const format of ["csv-table", "csv-list", "wpilog", "mcap"]) {
     const output = path.join(directory, format + (format.startsWith("csv") ? ".csv" : "." + format));
     cli("data", "export", output, "--format", format, "--sampling", "samples", "--prefix", "/Drive");
     const bytes = fs.readFileSync(output);
-    if (format === "csv-table") assert.equal(bytes.toString("utf8").trim().split("\n").length, 6);
-    else if (format === "csv-list") assert.match(bytes.toString("utf8"), /11,\/Drive\/value,4/);
-    else {
-      const header = format === "wpilog" ? Buffer.from("WPILOG") : Buffer.from("894d434150300d0a", "hex");
-      assert.deepEqual(bytes.subarray(0, header.length), header);
+    if (format === "csv-table") {
+      const rows = bytes.toString("utf8").trim().split("\n").slice(1);
+      assert.deepEqual(
+        rows.map((row) => row.split(",").map(Number)),
+        expectedSamples,
+      );
+    } else if (format === "csv-list") {
+      const rows = bytes.toString("utf8").trim().split("\n").slice(1);
+      assert.deepEqual(
+        rows.map((row) => {
+          const [time, key, value] = row.split(",");
+          assert.equal(key, "/Drive/value");
+          return [Number(time), Number(value)];
+        }),
+        expectedSamples,
+      );
+    } else if (format === "mcap") {
+      assertMcapNumberSamples(bytes, "/Drive/value", expectedSamples);
+    } else {
+      assert.deepEqual(bytes.subarray(0, 6), Buffer.from("WPILOG"));
     }
   }
 
@@ -181,6 +210,18 @@ test("official Beta 2 Electron headless CLI smoke", { timeout: 120_000 }, async 
   }
   const screenshot = cli("screenshot", path.join(directory, "3d.png"));
   assert.ok(screenshot.width > 0 && screenshot.height > 0);
+  // Exercise the remaining original tab types on the synthetic log as well as the new views.
+  const activeField3d = cli("view", "show").tab;
+  const originalViews = cli("tab", "types").filter((item) => item.creatable);
+  const existing = new Set(cli("tab", "list").map((item) => item.type));
+  for (const { type } of originalViews) {
+    if (existing.has(type)) continue;
+    cli("tab", "add", type);
+    assert.equal(cli("view", "show").type, type);
+    assert.equal(cli("view", "options").type, type);
+    assert.equal(cli("view", "read").type, type);
+  }
+  cli("tab", "select", activeField3d);
   const layoutFile = path.join(directory, "layout.json");
   cli("layout", "save", layoutFile);
   const saved = JSON.parse(fs.readFileSync(layoutFile, "utf8"));
@@ -192,6 +233,29 @@ test("official Beta 2 Electron headless CLI smoke", { timeout: 120_000 }, async 
   assert.equal(after.type, "field3d");
   assert.equal(after.settings.camera, 1);
   assert.equal(after.bindings.filter((item) => item.role === "camera").length, 2);
+  // Reopen the actual exported log, which does not contain the AdvantageKit clock.
+  // Five samples must survive as recorded entries, not be reconstructed from a clock.
+  assert.equal(cli("source", "open", exportedLog).state, "indexed");
+  cli("tab", "add", "table");
+  cli("view", "bind", "/Drive/value", "--as", "column");
+  await delay(250);
+  const roundTrip = cli(
+    "data",
+    "series",
+    "/Drive/value",
+    "--from",
+    "0",
+    "--to",
+    "4",
+    "--sampling",
+    "samples",
+  );
+  assert.deepEqual(
+    roundTrip.items.map((item) => [item.sampleSec, item.value]),
+    expectedSamples,
+  );
+  assert.equal(cli("data", "series", "/Drive/value", "--from", "0", "--to", "4").total, 2);
+
   // App status with a managed session must not identify our explicit external port as owned.
   assert.equal(cli("doctor").managed, false);
 });

@@ -83,11 +83,18 @@ export function help(prefix: string) {
     );
     sample.push("--from 62 --to 62.1 --json");
   }
+  if (cmd === "data series") {
+    lines.push(
+      "",
+      "Default --sampling changes returns only value changes. Use --sampling samples for recorded samples or AdvantageKit loop cycles.",
+      "In samples mode, valueChangedSec identifies when the held value changed; neither timestamp guarantees hardware acquisition.",
+    );
+  }
   if (cmd === "data sample") {
     lines.push(
       "",
       "In live follow, omit --at to read the last known values at one live time.",
-      "Check sampleSec and reason for each field. Bind fields to a Table for low-bandwidth updates.",
+      "Check sampleSec (last change) and reason for each field. Bind fields to a Table for low-bandwidth updates.",
     );
     sample[1] = "/RealOutputs/Auto/Result /DriverStation/Enabled";
     sample.push("--json");
