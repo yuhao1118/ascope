@@ -213,10 +213,10 @@ ascope uses the local Chrome DevTools Protocol (CDP) to reach the same Hub acros
 
 ## JSON output and exit codes
 
-Pass `--json` for one JSON object on stdout. Check `ok` before reading `data`. Here is the output of `ascope --version --json` for version 0.3.0.
+Pass `--json` for one JSON object on stdout. Check `ok` before reading `data`. Here is the output of `ascope --version --json` for version 0.4.0.
 
 ```json
-{"schemaVersion":1,"command":"version","ok":true,"data":"0.3.0"}
+{"schemaVersion":1,"command":"version","ok":true,"data":"0.4.0"}
 ```
 
 On failure, inspect `error.code`, `error.message`, `error.hint`, and `error.retryable`. The default timeout is 15,000 ms. Adjust it with `--timeout`. After a timeout or disconnect, inspect the current state before repeating a write. For `BUSY`, wait for the lock owner. After a forced exit, verify the PID in the reported lock file before removing a stale lock.
@@ -259,13 +259,13 @@ Try `npx ascope@latest doctor --json` for a one-off run. To pin a project versio
 For an offline install, download `ascope-package` from a successful [CI run](https://github.com/yuhao1118/ascope/actions/workflows/ci.yml). Extract the artifact and substitute the actual tarball name. Disable automatic updates for that global path to keep the offline version.
 
 ```sh
-npm install -g --offline ./ascope-0.3.0.tgz
+npm install -g --offline ./ascope-0.4.0.tgz
 ascope update --disable
 ascope --version
 ascope doctor --json
 ```
 
-To run the tarball once in a POSIX shell, use `npx --offline --yes --package="$PWD/ascope-0.3.0.tgz" ascope --version`. For a project-only install, run `npm install -D ./ascope-0.3.0.tgz` and use `./node_modules/.bin/ascope`.
+To run the tarball once in a POSIX shell, use `npx --offline --yes --package="$PWD/ascope-0.4.0.tgz" ascope --version`. For a project-only install, run `npm install -D ./ascope-0.4.0.tgz` and use `./node_modules/.bin/ascope`.
 
 ## Contributing
 
