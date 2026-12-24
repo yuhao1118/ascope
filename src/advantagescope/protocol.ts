@@ -1,6 +1,6 @@
 import type { Options } from "../core/result.js";
 
-export const version = "27.0.0-alpha-6";
+export const version = "27.0.0-beta-2";
 
 // Pass only serializable data across CDP. Resolve private app objects inside the target window.
 export type Request = {

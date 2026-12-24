@@ -150,16 +150,36 @@ async function readSamples(request: Request, n: any) {
     if (index < 0) return { error: "NO_SAMPLE", message: "No sample at or before the requested time" };
     result = { key, originSec, requestedSec, ...sample(index) };
   } else {
-    const first = timestampBound(timestamps, from, "lower"),
-      total = timestampBound(timestamps, to, "upper") - first;
-    const items = Array.from({ length: Math.max(0, Math.min(limit, total - offset)) }, (_, i) =>
-      sample(first + offset + i),
-    );
+    const sampling = opts.sampling ?? "changes";
+    const allSamples = sampling === "samples";
+
+    // The native sample index includes reconstructed AdvantageKit loop cycles. Values are
+    // still held from the last change; neither index is a hardware acquisition timeline.
+    const seriesTimes: number[] = allSamples ? log.getSampleTimestamps([key], from, to) : timestamps;
+    const first = timestampBound(seriesTimes, from, "lower");
+    const total = timestampBound(seriesTimes, to, "upper") - first;
+    const pageSize = Math.max(0, Math.min(limit, total - offset));
+
+    const items = Array.from({ length: pageSize }, (_, i) => {
+      const seriesIndex = first + offset + i;
+      if (!allSamples) return sample(seriesIndex);
+
+      const sampleSec = seriesTimes[seriesIndex];
+      const changeIndex = timestampBound(timestamps, sampleSec, "upper") - 1;
+      return {
+        sampleSec,
+        relativeSec: sampleSec - originSec,
+        value: changeIndex < 0 ? null : field.data.values[changeIndex],
+        valueChangedSec: timestamps[changeIndex] ?? null,
+      };
+    });
+
     result = {
       key,
       originSec,
       fromSec: from,
       toSec: to,
+      ...(allSamples ? { sampling } : {}),
       items,
       total,
       offset,

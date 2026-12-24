@@ -25,7 +25,7 @@ export const list = (items: any, allowed: string[]) => {
         return false;
       const child: Record<string, string[]> = {
         component: ["robot", "ghost", "plusSplit", "crossSplit", "circleSplit"],
-        vision: ["robot", "ghost"],
+        vision: ["robot", "ghost", "camera"],
         mechanism: ["robot", "ghost"],
         swerveModuleVelocities: ["robot", "ghost"],
         rotationOverride: ["robot", "ghost"],

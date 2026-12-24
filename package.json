@@ -17,7 +17,7 @@
   },
   "ascope": {
     "protocol": 1,
-    "advantageScope": "27.0.0-alpha-6"
+    "advantageScope": "27.0.0-beta-2"
   },
   "bin": {
     "ascope": "dist/cli.js"

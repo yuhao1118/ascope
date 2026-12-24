@@ -120,7 +120,6 @@ export class Client {
       "getRobotStateRanges",
       "getRobotAddress",
       "getDefaultTabTitle",
-      "AKIT_TIMESTAMP_KEYS",
       "setWindowTitle",
       "publisher",
       "Units",

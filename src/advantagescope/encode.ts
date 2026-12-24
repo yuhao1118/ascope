@@ -21,11 +21,6 @@ export async function encode({ opts, prefixes, timeout }: Request, n: any) {
     prefixes: prefixes.join(","),
     includeGenerated: !!opts["include-generated"],
   };
-  if (
-    options.samplingMode === "akit" &&
-    !n.AKIT_TIMESTAMP_KEYS.some((k: string) => log.getFieldKeys().includes(k))
-  )
-    return { error: "NO_KEY", message: "No AdvantageKit timestamps" };
   const [start, end] = log.getTimestampRange();
   if (
     options.samplingMode === "fixed" &&

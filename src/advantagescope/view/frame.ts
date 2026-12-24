@@ -28,8 +28,18 @@ export function readFrame(tab: any, cursor: number, meta: object) {
           "Time outside the visible graph. Use data sample for raw values or time range to move the graph.",
       };
     for (const name of ["leftFields", "rightFields", "discreteFields"]) {
-      result[name] = result[name].map(({ timestamps, values, ...field }: any) => {
+      result[name] = result[name].map(({ timestamps, values, changeTimestamps, ...field }: any) => {
         const i = timestampBound(timestamps, cursor, "upper") - 1;
+        if (field.type === "samples") {
+          // The sample markers and change values have different indices in Beta 2.
+          const change = timestampBound(changeTimestamps, cursor, "upper") - 1;
+          return {
+            ...field,
+            sampleSec: timestamps[i] ?? null,
+            valueChangedSec: changeTimestamps[change] ?? null,
+            value: values[change] ?? null,
+          };
+        }
         return { ...field, sampleSec: timestamps[i] ?? null, value: values[i] ?? null };
       });
     }

@@ -58,6 +58,13 @@ Run `tab add statistics` and verify both fields are numeric. Save this example a
 
 First run `view apply recipe.json --dry-run --json`. Use `data.revision` as `TOKEN` in `view apply recipe.json --if-revision TOKEN` to merge the recipe. If the GUI changed, inspect it again and repeat the preview. Keep the revision check in place. Compare metrics, sample counts, and histograms with `view read --json`.
 
+## Beta 2 sampling and cameras
+
+- Inspect logging gaps with `view bind KEY --as discrete --set style=samples`. A sample can represent a logging loop, not a new hardware measurement.
+- Bind a structured Scheduler key with `view bind KEY --as discrete --set style=commandsV3`; `view read` includes command intervals in the visible range.
+- Statistics bindings support `--set sampling=time` (time-weighted default) or `--set sampling=samples` (per-sample). Compare only equivalent weighting modes.
+- Use `view bind POSE --as camera` in 2D/3D fields, and consult `view options` before specifying camera options or using a camera as a vision parent. Select a rendered 3D tab and inspect available indices before using `view set --set camera=INDEX`.
+
 ## Save and restore a workspace
 
 Save the current Hub with `layout save "$FILE"` before changing it. `layout load "$FILE"` replaces the single-Hub view for the same app version. Layouts omit source logs and the cursor. Preview replacements with `--dry-run` and verify with `snapshot` and `view show`. For `queuedCameras`, select the corresponding 3D tab and check its camera with `view show`.

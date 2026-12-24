@@ -63,6 +63,91 @@ test("layout validation runs identically offline and in the isolated renderer", 
   }
 });
 
+test("Beta 2 native field2d renderer state is validated without accepting malformed camera data", () => {
+  const doc = {
+    type: Tab.documentation,
+    controllerUUID: "doc",
+    title: "",
+    controlsHeight: 0,
+    controller: null,
+    renderer: "",
+  };
+  const camera = { zoom: 1, pan: [0, 0], trackingMode: 0, isFTC: false };
+  const field = {
+    type: Tab.field2d,
+    controllerUUID: "field",
+    title: "",
+    controlsHeight: 0,
+    controller: { sources: [], field: "FRC:Evergreen", orientation: 0, size: "large" },
+    renderer: camera,
+  };
+  const inspect = (value) =>
+    operations.layout({
+      command: "layout inspect",
+      types,
+      layout: {
+        version: "27.0.0-beta-2",
+        satellites: [],
+        hubs: [
+          {
+            state: {
+              sidebar: { width: 125, expanded: [] },
+              tabs: { selected: 1, tabs: [doc, { ...field, renderer: value }] },
+            },
+          },
+        ],
+      },
+    });
+  assert.equal(inspect(camera).hubs[0].tabs[1].type, "field2d");
+  for (const malformed of [
+    { ...camera, zoom: -1 },
+    { ...camera, pan: [0] },
+    { ...camera, trackingMode: 3 },
+    { ...camera, isFTC: "false" },
+  ])
+    assert.equal(inspect(malformed).error, "INVALID_LAYOUT");
+});
+
+test("layout captures a queued Beta 2 documentation hash as the native clean path", () => {
+  const doc = {
+    type: Tab.documentation,
+    controllerUUID: "doc",
+    title: "",
+    controlsHeight: 0,
+    controller: null,
+    renderer: "/",
+  };
+  let cleaned;
+  const original = { selected: 0, tabs: [doc] };
+  const run = renderer("layout", {
+    appVersion: "27.0.0-beta-2",
+    tabs: {
+      activeSatellites: [],
+      saveState: () => structuredClone(original),
+      tabList: [
+        {
+          renderer: {
+            stateQueue: "#/other-language/example",
+            cleanHash(hash) {
+              cleaned = hash;
+              return "/example";
+            },
+          },
+        },
+      ],
+    },
+    sidebar: { saveState: () => ({ width: 125, expanded: [] }) },
+    screenX: 0,
+    screenY: 0,
+    outerWidth: 800,
+    outerHeight: 400,
+  });
+  const result = run({ command: "layout save", types }, {});
+  assert.equal(result.file.hubs[0].state.tabs.tabs[0].renderer, "/example");
+  assert.equal(cleaned, "#/other-language/example");
+  assert.equal(doc.renderer, "/");
+});
+
 test("bundled view edits preview without writing, reject stale writes and roll back a failed readback", () => {
   let state = ["old"];
   const writes = [];
@@ -238,6 +323,42 @@ test("a graph never presents a clipped trace as the value at an off-screen time"
   assert.equal((await read({ from: "5", to: "10" })).error, "USAGE");
   assert.equal((await read({ at: "25" })).error, "OUT_OF_RANGE");
   assert.equal((await read({}, { liveActive: true, liveSource: { status: 1 } })).error, "SOURCE_NOT_READY");
+});
+
+test("Beta 2 sample markers use change timestamps for their values", async () => {
+  const read = readFixture(
+    {
+      type: Tab.graph,
+      controller: {
+        UUID: "g",
+        saveState: () => ({
+          leftSources: [],
+          rightSources: [],
+          discreteSources: [{ visible: true, logKey: "x" }],
+        }),
+        getCommand: () => ({
+          timeRange: [105, 110],
+          leftFields: [],
+          rightFields: [],
+          discreteFields: [
+            {
+              type: "samples",
+              timestamps: [105, 106, 107, 108, 109],
+              changeTimestamps: [104, 109],
+              values: ["old", "new"],
+            },
+          ],
+          commands: [{ name: "test command", start: 105, end: 109 }],
+        }),
+      },
+    },
+    { getFieldKeys: () => ["x"] },
+  );
+  const result = await read({ at: "8" });
+  assert.equal(result.data.discreteFields[0].sampleSec, 108);
+  assert.equal(result.data.discreteFields[0].valueChangedSec, 104);
+  assert.equal(result.data.discreteFields[0].value, "old");
+  assert.equal(result.data.commands[0].name, "test command");
 });
 
 test("live follow samples once at the live clock even when the buffer ends earlier", async () => {

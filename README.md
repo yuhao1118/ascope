@@ -8,7 +8,7 @@ ascope is a command-line tool for controlling the [AdvantageScope](https://githu
 
 ## Quick start
 
-Use **Node.js 22.15 or later** on Windows, Linux, or macOS. For desktop control, install **AdvantageScope 27.0.0-alpha-6** from WPILib. The CLI relies on version-specific desktop APIs. With other app versions, you can check discovery and compatibility, but desktop operations are restricted. Supply your own logs and any custom models.
+Use **Node.js 22.15 or later** on Windows, Linux, or macOS. For desktop control, install **AdvantageScope 27.0.0-beta-2** from WPILib. The CLI relies on version-specific desktop APIs. With other app versions, you can check discovery and compatibility, but desktop operations are restricted. Supply your own logs and any custom models.
 
 Install [ascope from npm](https://www.npmjs.com/package/ascope) and check that it can find your app. To run a source checkout, see [Contributing](#contributing).
 
@@ -103,7 +103,7 @@ Use `ascope tab types` offline to list tab types and `ascope capabilities --json
 | Metadata | `metadata` | Filter the single Metadata tab by name and source |
 | Documentation | `documentation` | Read the documentation location from the fixed tab |
 
-`view options` lists available roles, parent requirements, and choices for the app, assets, and field type. `view show` reports settings and bindings. `view read` returns the view's results. If `ready` is false, check the reason and any missing inputs. Refresh binding IDs after editing a configuration, relationship, or source.
+`view options` lists available roles, parent requirements, and choices for the app, assets, and field type. In Beta 2, use `view bind KEY --as discrete --set style=samples` to inspect logging gaps or `style=commandsV3` with a structured Scheduler field. Statistics bindings support `--set sampling=time` (default) or `--set sampling=samples`. Both field views support `view bind POSE --as camera` and vision parented to a camera. Select a rendered 3D tab and inspect `view options` for available custom camera indices. `view show` reports settings and bindings. `view read` returns the view's results. If `ready` is false, check the reason and any missing inputs. Refresh binding IDs after editing a configuration, relationship, or source.
 
 ### Read the moments around an event
 
@@ -148,8 +148,8 @@ Select a Video tab and run `video open --interactive` to request the native file
 ### Time and samples
 
 - Times default to seconds from the start of the source. Use `--absolute` for original timestamps. Opening historical logs resets the cursor to idle.
-- `data get` returns the latest sample at or before the requested time. `data series` returns recorded changes within an inclusive interval. Lists default to 50 items, with a maximum of 500 per page. Continue with `--offset`.
-- While following live data, `data sample KEY1 KEY2 --json` uses one live time for every field. Check each `sampleSec` against `requestedSec` to see how old the last recorded value is. A field without a value reports a `reason`. Explicit `--at` requests must fall within the stored time range.
+- `data get` returns the last recorded changed value at or before the requested time; its `sampleSec` is a change time. `data series` returns recorded changes within an inclusive interval by default. Add `--sampling samples` for repeated recorded values or reconstructed AdvantageKit loop timestamps. `valueChangedSec` identifies the last value change. Neither timestamp proves fresh hardware acquisition. Lists default to 50 items, with a maximum of 500 per page. Continue with `--offset`.
+- While following live data, `data sample KEY1 KEY2 --json` uses one live time for every field. Check each `sampleSec` against `requestedSec` to find when the last value changed, not when the sensor last refreshed. A field without a value reports a `reason`. Explicit `--at` requests must fall within the stored time range.
 - For a raw structure, call `data get` on the parent to start decoding, then look up its generated numeric children. A managed instance may briefly open a Table tab to load data.
 - `NO_SAMPLE` means the request precedes the first known sample. `DATA_NOT_READY` means ascope could not confirm that the field was decoded. A field with no samples can take until the timeout to report this.
 
@@ -169,7 +169,7 @@ ascope data export ./comparison.csv --format csv-table --sampling fixed --period
 
 The CLI accepts WPILOG, WPILOGXZ, RLOG, HOOT, REVLOG, Road Runner LOG, CSV, and Driver Station logs. Available decoders, converters, and licenses depend on the app.
 
-`data export` uses AdvantageScope's encoder over the full source time range. Choose `csv-table`, `csv-list`, `wpilog`, or `mcap`. CSV tables support `changes`, `fixed`, and `akit` sampling. Add `--include-generated` to include generated fields. Allow extra time and memory for large logs. For filtered Console text, use `view export ./console.txt --filtered`.
+`data export` uses AdvantageScope's encoder over the full source time range. Choose `csv-table`, `csv-list`, `wpilog`, or `mcap`. All formats support `--sampling changes` (default) and `--sampling samples`. CSV tables also support `--sampling fixed --period-ms 20`. Beta 2 removed the old `akit` mode; `samples` includes both AdvantageKit loop cycles and non-AdvantageKit recorded samples. Add `--include-generated` to include generated fields. Allow extra time and memory for large logs. For filtered Console text, use `view export ./console.txt --filtered`.
 
 ### Observe a simulator
 

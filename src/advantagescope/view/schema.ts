@@ -16,14 +16,14 @@ function bindingAxes(type: number, controller: any) {
 type SourceConfig = {
   key: string;
   sourceTypes: string[];
-  options: { key: string; values: { key: string }[] }[];
+  options: { key: string; values: string[] }[];
   parentKey?: string;
-  childOf?: string;
+  childOf?: string | string[];
 };
 
 // The active controller defines roles. Options depend on the field, installed models and first visible robot.
 export function schemaFor(tab: any, old: any) {
-  const { type, controller: c } = tab;
+  const { type, controller: c, renderer } = tab;
   const w = window as any;
   const raw = fieldKinds;
   const selection = (element: any) => Array.from(element.options, (o: any) => o.value);
@@ -72,7 +72,7 @@ export function schemaFor(tab: any, old: any) {
       sourceTypes: z.sourceTypes,
       parentKey: z.parentKey,
       childOf: z.childOf,
-      options: z.options.map((o) => ({ name: o.key, values: o.values.map((v) => v.key) })),
+      options: z.options.map((o) => ({ name: o.key, values: o.values })),
     })),
   );
 
@@ -89,10 +89,15 @@ export function schemaFor(tab: any, old: any) {
   if (type === Tab.field2d) choices.size = ["small", "medium", "large"];
   const primary =
     type === Tab.field3d
-      ? old.state.sources.find((x: any) => x.visible && x.type === "robot")?.options.model
+      ? (renderer.implementation?.primaryRobotModel ??
+        old.state.sources.find((x: any) => x.visible && x.type === "robot")?.options.model)
       : null;
   const cameras =
     w.assets.robots.find((v: any) => v.name === primary)?.cameras?.map((v: any) => v.name) ?? [];
+  // The renderer's native camera order is fixed model cameras followed by rendered camera objects.
+  // Do not guess which hidden or unavailable camera objects the renderer has actually indexed.
+  const customCameras: string[] =
+    type === Tab.field3d ? (renderer.implementation?.cameraObjectNames ?? []) : [];
   if (type === Tab.field3d)
     Object.assign(choices, {
       camera: "integer",
@@ -119,5 +124,18 @@ export function schemaFor(tab: any, old: any) {
       origin: selection(c.ORIGIN),
     });
 
-  return { raw, fields, game, models, variants, axes, role, configs, schema, choices, cameras };
+  return {
+    raw,
+    fields,
+    game,
+    models,
+    variants,
+    axes,
+    role,
+    configs,
+    schema,
+    choices,
+    cameras,
+    customCameras,
+  };
 }
