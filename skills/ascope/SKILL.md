@@ -2,7 +2,7 @@
 name: ascope
 description: Use the ascope CLI to operate the AdvantageScope desktop app. Compare robot logs, monitor simulation or an authorized robot, locate events, configure and read 12 view types, capture screenshots, save layouts, and export data. For offline batch statistics alone, prefer the project's existing log analysis tools.
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Operate AdvantageScope with ascope
