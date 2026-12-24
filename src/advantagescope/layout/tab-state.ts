@@ -27,8 +27,22 @@ function validateField(v: any, w: any, invalid: () => ReturnType<typeof bad>) {
     ])
   )
     return invalid();
-  if (!three && (![0, 1, 2, 3].includes(c.orientation) || !["large", "medium", "small"].includes(c.size)))
-    return invalid();
+  if (!three) {
+    if (![0, 1, 2, 3].includes(c.orientation) || !["large", "medium", "small"].includes(c.size))
+      return invalid();
+    // Beta 2's 2D renderer persists its own camera state. Keep old null states inspectable offline,
+    // but require the real Beta 2 state for a live save or restore.
+    if (
+      r === null
+        ? !inspect
+        : !r ||
+          !positive(r.zoom) ||
+          !vector(r.pan, 2) ||
+          ![0, 1, 2].includes(r.trackingMode) ||
+          typeof r.isFTC !== "boolean"
+    )
+      return invalid();
+  }
   if (
     three &&
     r !== null &&
@@ -55,7 +69,8 @@ export function validateTab(v: any, i: number, types: string[], warnings: string
   const c = v.controller,
     r = v.renderer;
   const invalid = () => bad("Invalid " + types[v.type] + " state at tab " + i);
-  if (![Tab.documentation, Tab.field3d, Tab.console].includes(v.type) && r !== null) return invalid();
+  if (![Tab.documentation, Tab.field2d, Tab.field3d, Tab.console].includes(v.type) && r !== null)
+    return invalid();
   switch (v.type) {
     case Tab.documentation:
       if (c !== null || typeof r !== "string") return invalid();

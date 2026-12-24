@@ -31,7 +31,13 @@ export function layout({ command, layout: input, opts = {}, types }: Request, n:
       // Hidden renderers may still have their native restore queued.
       if (item.type === Tab.field3d && item.renderer === null)
         item.renderer = renderer.stateRestoreCache ?? null;
-      if (item.type === Tab.documentation) item.renderer = renderer.stateQueue ?? item.renderer ?? "";
+      if (item.type === Tab.documentation) {
+        // Beta 2 saves a language-independent path, but its pending restore stores a localized hash.
+        item.renderer =
+          typeof renderer.stateQueue === "string"
+            ? renderer.cleanHash(renderer.stateQueue)
+            : (item.renderer ?? "/");
+      }
     });
     return structuredClone({ sidebar: w.sidebar.saveState(), tabs });
   };

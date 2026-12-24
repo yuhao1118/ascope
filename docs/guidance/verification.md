@@ -48,3 +48,13 @@ ASCOPE_BIN="$client/node_modules/ascope/dist/cli.js" npm run test:desktop
 ```
 
 Confirm that the test instance exited. Keep any necessary screenshots and layouts locally for review. Mocks cannot establish desktop compatibility. Opening a local log provides no evidence about a real robot connection.
+
+## Beta 2 headless smoke (Linux)
+
+For a reproducible synthetic fixture without the historical private log, build the CLI, extract the official pinned application's app.asar with Electron ASAR into a temporary directory, and point ASCOPE_NATIVE_BUNDLES to the extracted bundles directory. If necessary, put a temporary package.json containing {"type":"module"} beside bundles so Node can import the native modules. Use:
+
+```sh
+ASCOPE_APP=/path/to/official/app ASCOPE_NATIVE_BUNDLES=/path/to/extracted/bundles node --test test/beta2-native.mjs test/beta2-headless.mjs
+```
+
+Set ASCOPE_BIN to an installed package's dist/cli.js to repeat the headless smoke using the installed CLI. The second test launches the real desktop executable with the official headless Ozone backend and ordinary software GL driver, opens a synthetic WPILOG, and drives the Hub through the CLI's external-port interface. It verifies sample timestamps, Commands v3, export, statistics, 2D/3D camera binding and layout round trip. The test terminates only its own isolated process. It does not replace the managed-session visible-desktop checks above, and does not disable Chromium's safety flags.

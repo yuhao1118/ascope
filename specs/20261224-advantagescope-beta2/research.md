@@ -7,6 +7,7 @@ Upstream [release](https://github.com/Mechanical-Advantage/AdvantageScope/releas
 - src/hub/controllers/LineGraphController.ts: sample timestamps and change values use separate arrays. commandsV3 uses the native Scheduler timeline, not an independent CLI-created interval calculation.
 - src/shared/SourceListConfig.ts: configuration option values are now strings and childOf accepts multiple parent keys. StatisticsController_Config exposes time/samples weighting. 2D/3D FieldController configs support camera objects with vision children.
 - src/shared/renderers/Field3dRendererImpl.ts: menu indices list fixed robot cameras first, then cameraObjectNames. Use rendered names instead of guessing geometry availability.
+- Beta 2 Field2dRenderer saves zoom, pan, trackingMode and isFTC rather than null. DocumentationRenderer saves language-independent paths but queues a localized hash. The headless layout round trip reproduced both mismatches; validate real native 2D state and use the native cleanHash for the queued documentation path.
 - The TabType enum is unchanged. Do not add separate tabs for driver-station diagnostic presets or recreate related-fields browsing.
 
 Alternatives: retain Alpha6 as a second adapter, or translate obsolete akit mode silently. Both would blur the existing exact-version or export semantics; rejected. Native app controls remain the source of truth, and the host retains its ownership, file and version guards.
